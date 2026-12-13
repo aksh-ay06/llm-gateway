@@ -273,6 +273,7 @@ async def test_upstream_client_error_passed_through(env):
     env.mocks["primary"].state.settings.force_status = 400
     r = await env.post(body())
     assert r.status_code == 400 and r.json()["error"]["message"] == "forced 400"
+    assert r.headers["request-id"].startswith("req_mock_err_")  # the provider's id survives
     assert r.headers["x-gateway-request-id"] and env.upstream_requests("secondary") == 0
 
 

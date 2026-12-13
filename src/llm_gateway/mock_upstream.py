@@ -115,7 +115,7 @@ def create_mock_app(settings: MockSettings | None = None) -> FastAPI:
         stats[key] = stats.get(key, 0) + 1
 
     def error(status: int, etype: str, msg: str) -> JSONResponse:
-        headers = {}
+        headers = {"request-id": f"req_mock_err_{rng.getrandbits(48):012x}"}  # the API sends one on errors too
         if s.retry_after_s is not None and status in (429, 529):
             headers["retry-after"] = str(s.retry_after_s)
         count(str(status))

@@ -123,3 +123,25 @@ At 150 req/s offered, 60 s per scenario, mocks answering in 0.8 s ± 0.4 s:
   dashboard's hit rate, not this one.
 - **Not measured:** the real API (its latency, and long streamed answers that hold a connection
   for tens of seconds), Linux, and the Docker image under load.
+
+## 2026-12-13: Smoke test against the real API
+
+Eight checks through the gateway on Haiku 5.5, with the anthropic SDK as the client: 8/8 passed,
+$0.0001 in total (`evals/results/real-api-smoke-2026-12-13.json`). The smoke config's first
+upstream is a dead address, so every uncached call also proved failover against the real API.
+The gateway's cost estimate matched the API's usage exactly (27 input + 62 output tokens on
+Haiku 5.5 = $0.0000337).
+
+Two things it taught me:
+
+- **My test was wrong once.** I expected the API to reject `max_tokens: 0`, and it accepted it.
+  The gateway was right to pass it through: it should never second-guess what the API accepts.
+  The check now uses an unknown field, which the API does reject.
+- **The gateway dropped Anthropic's `request-id` on passed-through errors.** The error body came
+  through, but without the id an app can't quote a failure to Anthropic support. Fixed: the
+  provider's request-id now rides along on 4xx responses, and the mock sends one on its errors so
+  the tests cover it.
+
+The run used a short-lived OAuth token from `ant auth login`, sent upstream as a bearer token
+(upstream `auth.type: bearer`). It was read into an environment variable for the run, never
+printed, logged or written, which the run checks by grepping its own log and results.

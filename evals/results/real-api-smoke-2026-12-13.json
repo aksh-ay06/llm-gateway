@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-13",
+  "model": "claude-haiku-5-5",
+  "checks": [
+    {
+      "check": "create, failing over from a dead upstream",
+      "ok": true,
+      "upstream": "anthropic",
+      "attempts": "2",
+      "cache": "miss",
+      "cost_usd": "0.0000347",
+      "anthropic_request_id": "req_011ChzVuDUafuvQg4dv1tnYm",
+      "stop_reason": "end_turn",
+      "usage": {
+        "input": 27,
+        "output": 64
+      },
+      "preview": "Medicare Part B covers medically necessary outpatient care, including doctor vis",
+      "ms": 1913
+    },
+    {
+      "check": "exact cache hit",
+      "ok": true,
+      "cache": "exact",
+      "cost_usd": "0",
+      "saved_usd": "0.0000347",
+      "ms": 9
+    },
+    {
+      "check": "semantic cache hit",
+      "ok": true,
+      "cache": "semantic",
+      "similarity": "1.0000",
+      "ms": 8
+    },
+    {
+      "check": "streaming",
+      "ok": true,
+      "upstream": "anthropic",
+      "stop_reason": "end_turn",
+      "usage": {
+        "input": 23,
+        "output": 9
+      },
+      "preview": "Part A, Part B",
+      "ms": 1639
+    },
+    {
+      "check": "tool use",
+      "ok": true,
+      "stop_reason": "tool_use",
+      "tool_input": {
+        "ncd": "240.4"
+      },
+      "ms": 1468
+    },
+    {
+      "check": "count_tokens",
+      "ok": true,
+      "input_tokens": 27,
+      "ms": 1123
+    },
+    {
+      "check": "API's own 400 passed through",
+      "ok": true,
+      "status": 400,
+      "message": "not_a_real_field: Extra inputs are not permitted",
+      "anthropic_request_id": "req_011ChzVueRkwZx3FhEgQ3Gw7",
+      "ms": 1223
+    },
+    {
+      "check": "model outside the app's allowlist refused",
+      "ok": true,
+      "status": 403,
+      "ms": 4
+    }
+  ],
+  "passed": 8,
+  "total": 8
+}

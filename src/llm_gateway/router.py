@@ -232,6 +232,8 @@ class Router:
 
 def _client_error(e: UpstreamError) -> GatewayError:
     """Pass the upstream's own 4xx through: its message tells the client what to fix."""
-    err = GatewayError(e.status or 400, e.message, error_type=e.error_type(), retryable=False)
+    # Keep the provider's request-id, so the app can quote it to the provider's support.
+    rid = {k: v for k, v in e.headers.items() if k.lower() == "request-id"}
+    err = GatewayError(e.status or 400, e.message, error_type=e.error_type(), headers=rid, retryable=False)
     err.raw_body = e.body  # type: ignore[attr-defined]
     return err

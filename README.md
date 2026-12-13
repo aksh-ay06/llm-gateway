@@ -82,15 +82,20 @@ cp .env.example .env    # fill in keys; generate app keys with: uv run llm-gatew
 docker compose up --build
 ```
 
-To use the real API, run with `config/gateway.yaml` and set `ANTHROPIC_API_KEY`. To point
+To use the real API, run with `config/gateway.yaml` and set `ANTHROPIC_API_KEY`. To check a
+deployment against the real API cheaply, run `config/smoke.yaml` and `scripts/smoke_real_api.py`
+(Haiku 5.5 only, capped at $0.05 a day by the gateway's own budget). To point
 Projects 1–3 at the gateway, see [docs/integration.md](docs/integration.md). To deploy on AWS
 (ECS Fargate), see [deploy/aws/README.md](deploy/aws/README.md).
 
 ## What was not tested
 
-- **The real Anthropic API.** Every test and load test used the mock upstream, so nothing was
-  billed. The adapters follow the API's documented shapes, and the real `anthropic` SDK is used as
-  the client in the tests, but no request has gone to Anthropic through the gateway yet.
+- **The real Anthropic API, beyond a smoke test.** The tests and load tests use the mock upstream.
+  A smoke test (`scripts/smoke_real_api.py`, 8 checks on Haiku 5.5, $0.0001) passed against the
+  real API through the gateway: failover from a dead upstream, exact and semantic cache hits,
+  streaming, tool use, `count_tokens`, the API's own 400 passed through with its request-id, and
+  the model allowlist ([results](evals/results/real-api-smoke-2026-12-13.json)). Real latency
+  under load, long streams and the OpenAI-compatible upstream were not tested against real servers.
 - **Docker and Compose.** Docker isn't installed on the dev machine. CI builds the image and
   smoke-tests the container; the Compose stack (Jaeger, Prometheus, Grafana) hasn't been run.
 - **AWS.** The deployment guide and task definition are written, not deployed.

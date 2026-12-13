@@ -1,0 +1,30 @@
+# Real-API smoke test (scripts/smoke_real_api.py). The first upstream is a dead address, so every
+# uncached request shows a failover to the real API. Only Haiku 5.5 is allowed, and the app's daily
+# budget is $0.05, so the gateway itself caps what a run can spend.
+#   ANTHROPIC_API_KEY: an API key, or
+#   ANTHROPIC_BEARER_TOKEN with SMOKE_AUTH=bearer: `ant auth print-credentials --access-token`
+
+server:
+  ledger_path: ${SMOKE_LEDGER:-data/smoke.sqlite}
+  log_path: null
+
+upstreams:
+  - name: dead-on-purpose
+    base_url: http://127.0.0.1:9
+    auth: {type: none}
+    connect_timeout_s: 1
+  - name: anthropic
+    base_url: https://api.anthropic.com
+    auth: {type: "${SMOKE_AUTH:-x_api_key}", env: "${SMOKE_KEY_ENV:-ANTHROPIC_API_KEY}"}
+
+routing:
+  attempts_per_upstream: 1
+  breaker: {failure_threshold: 100, cooldown_s: 1}
+
+apps:
+  - name: smoke
+    key_env: GATEWAY_KEY_SMOKE
+    allowed_models: ["claude-haiku-5-5"]
+    daily_usd_budget: 0.05
+    reserve_output_tokens: 1024
+    cache: {exact: true, semantic: true}

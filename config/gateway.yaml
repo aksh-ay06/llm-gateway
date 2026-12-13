@@ -68,6 +68,23 @@ apps:
     allowed_models: ["claude-haiku-*", "claude-sonnet-*", "claude-opus-*"]
     cache: {exact: true, semantic: false}
 
+  # Eval runs get their own keys: never cached (a cached answer would score the cache, not the
+  # model), never moved to a fallback model (it would mix models in one comparison), and their
+  # spend shows apart from production on the dashboard. Projects need no code change: an eval
+  # run sets ANTHROPIC_API_KEY to the eval key instead of the app key.
+  - name: coverage-assistant-evals
+    key_env: GATEWAY_KEY_COVERAGE_EVALS
+    daily_usd_budget: 10
+    cache: {exact: false, semantic: false}
+  - name: claims-triage-evals
+    key_env: GATEWAY_KEY_TRIAGE_EVALS
+    daily_usd_budget: 25
+    cache: {exact: false, semantic: false}
+  - name: claims-extract-evals
+    key_env: GATEWAY_KEY_EXTRACT_EVALS
+    daily_usd_budget: 10
+    cache: {exact: false, semantic: false}
+
 prompts_dir: prompts
 prompts:
   coverage-answer:

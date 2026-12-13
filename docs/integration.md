@@ -18,6 +18,12 @@ ANTHROPIC_API_KEY=<the app's gateway key>     # not an Anthropic key
 `ANTHROPIC_API_KEY` takes precedence over an `ant auth login` profile, so setting it is enough to
 route a project through the gateway. Unset both variables to go back to calling the API directly.
 
+**Eval runs use a second key.** Each project has an eval app (`coverage-assistant-evals`,
+`claims-triage-evals`, `claims-extract-evals`) with both caches off and no model fallback, so an
+eval measures the model, never the cache or a substitute model, and its spend shows apart from
+production on the dashboard. Run an eval with `ANTHROPIC_API_KEY=$GATEWAY_KEY_<APP>_EVALS`; no
+code change and no `x-gateway-cache` header needed.
+
 Generate a key with `uv run llm-gateway new-key`. Give the key to the project, and put it (or its
 SHA-256, as `key_sha256`) in the gateway's config. The gateway never forwards an app's key
 upstream; it uses its own Anthropic credentials.
@@ -34,9 +40,8 @@ client.messages.create(..., extra_headers={"x-gateway-prompt": "coverage-answer"
 ```
 
 This is optional: with no header, the project's own system prompt is used and the ledger records
-its SHA-256, so a prompt change still shows up on the dashboard. The project's evals should pin a
-version (`coverage-answer@v2`) and send `x-gateway-cache: bypass`, so a cached answer never
-stands in for a fresh one during an eval.
+its SHA-256, so a prompt change still shows up on the dashboard. Evals that use the header should pin a
+version (`coverage-answer@v2`).
 
 **Claims triage agent.** It uses tools across several turns, so only the exact cache is on. It
 is allowed to fall back from Opus 5.5 to Sonnet 5.5 when every Opus upstream fails. A fallback
@@ -45,8 +50,7 @@ continues without its earlier reasoning. The response header `x-gateway-model-fa
 says when that happened, and the agent's run log should record it.
 
 **Claims document extraction.** Its tier calls are one-shot and deterministic for a given
-document, so the exact cache saves a re-run when a document is re-extracted. Its eval runs
-should send `x-gateway-cache: bypass` to measure the model, not the cache.
+document, so the exact cache saves a re-run when a document is re-extracted.
 
 ## Errors the projects will see
 

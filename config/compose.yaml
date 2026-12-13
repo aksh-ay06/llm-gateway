@@ -32,6 +32,15 @@ apps:
   - name: claims-extract
     key_env: GATEWAY_KEY_EXTRACT
     daily_usd_budget: 20
+  - name: coverage-assistant-evals
+    key_env: GATEWAY_KEY_COVERAGE_EVALS
+    cache: {exact: false, semantic: false}
+  - name: claims-triage-evals
+    key_env: GATEWAY_KEY_TRIAGE_EVALS
+    cache: {exact: false, semantic: false}
+  - name: claims-extract-evals
+    key_env: GATEWAY_KEY_EXTRACT_EVALS
+    cache: {exact: false, semantic: false}
   - name: loadtest
     key_env: GATEWAY_KEY_LOADTEST
     cache: {exact: true, semantic: true}

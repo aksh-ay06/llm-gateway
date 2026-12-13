@@ -25,7 +25,8 @@ def test_check_config_shipped_files(monkeypatch, capsys):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "k1")
     monkeypatch.setenv("ANTHROPIC_API_KEY_SECONDARY", "k2")
     monkeypatch.setenv("SECONDARY_BASE_URL", "https://example.invalid")
-    for env in ("GATEWAY_KEY_COVERAGE", "GATEWAY_KEY_TRIAGE", "GATEWAY_KEY_EXTRACT", "GATEWAY_KEY_LOADTEST"):
+    for env in ("GATEWAY_KEY_COVERAGE", "GATEWAY_KEY_TRIAGE", "GATEWAY_KEY_EXTRACT", "GATEWAY_KEY_LOADTEST",
+                "GATEWAY_KEY_COVERAGE_EVALS", "GATEWAY_KEY_TRIAGE_EVALS", "GATEWAY_KEY_EXTRACT_EVALS"):
         monkeypatch.setenv(env, env.lower())
     for path in ("config/gateway.yaml", "config/loadtest.yaml"):
         assert main(["check-config", "--config", path]) == 0, capsys.readouterr()

@@ -25,6 +25,9 @@ jobs:
           GATEWAY_KEY_TRIAGE: ci-triage
           GATEWAY_KEY_EXTRACT: ci-extract
           GATEWAY_KEY_LOADTEST: ci-loadtest
+          GATEWAY_KEY_COVERAGE_EVALS: ci-coverage-evals
+          GATEWAY_KEY_TRIAGE_EVALS: ci-triage-evals
+          GATEWAY_KEY_EXTRACT_EVALS: ci-extract-evals
         run: |
           for c in config/gateway.yaml config/loadtest.yaml config/compose.yaml; do uv run llm-gateway check-config --config "$c"; done
 
@@ -40,6 +43,7 @@ jobs:
           docker run -d --name mock-secondary --network gw --entrypoint llm-gateway llm-gateway:ci mock --host 0.0.0.0 --port 9102
           docker run -d --name gateway --network gw -p 8080:8080 \
             -e GATEWAY_KEY_COVERAGE=k1 -e GATEWAY_KEY_TRIAGE=k2 -e GATEWAY_KEY_EXTRACT=k3 -e GATEWAY_KEY_LOADTEST=k4 \
+            -e GATEWAY_KEY_COVERAGE_EVALS=k5 -e GATEWAY_KEY_TRIAGE_EVALS=k6 -e GATEWAY_KEY_EXTRACT_EVALS=k7 \
             llm-gateway:ci serve --config config/compose.yaml --host 0.0.0.0 --port 8080
           for i in $(seq 1 30); do curl -sf localhost:8080/healthz && break; sleep 1; done
           curl -sf -H "x-api-key: k1" -H "content-type: application/json" \

@@ -1,0 +1,49 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --frozen
+      - run: uv run pytest -q
+      - name: Shipped configs validate
+        env:
+          ANTHROPIC_API_KEY: ci
+          ANTHROPIC_API_KEY_SECONDARY: ci
+          GATEWAY_KEY_COVERAGE: ci-coverage
+          GATEWAY_KEY_TRIAGE: ci-triage
+          GATEWAY_KEY_EXTRACT: ci-extract
+          GATEWAY_KEY_LOADTEST: ci-loadtest
+        run: |
+          for c in config/gateway.yaml config/loadtest.yaml config/compose.yaml; do uv run llm-gateway check-config --config "$c"; done
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t llm-gateway:ci .
+      - name: Container starts and answers through a mock upstream
+        run: |
+          docker network create gw
+          docker run -d --name mock-primary --network gw --entrypoint llm-gateway llm-gateway:ci mock --host 0.0.0.0 --port 9101
+          docker run -d --name mock-secondary --network gw --entrypoint llm-gateway llm-gateway:ci mock --host 0.0.0.0 --port 9102
+          docker run -d --name gateway --network gw -p 8080:8080 \
+            -e GATEWAY_KEY_COVERAGE=k1 -e GATEWAY_KEY_TRIAGE=k2 -e GATEWAY_KEY_EXTRACT=k3 -e GATEWAY_KEY_LOADTEST=k4 \
+            llm-gateway:ci serve --config config/compose.yaml --host 0.0.0.0 --port 8080
+          for i in $(seq 1 30); do curl -sf localhost:8080/healthz && break; sleep 1; done
+          curl -sf -H "x-api-key: k1" -H "content-type: application/json" \
+            -d '{"model":"claude-opus-5-5","max_tokens":50,"messages":[{"role":"user","content":"ci"}]}' \
+            localhost:8080/v1/messages | tee /dev/stderr | grep -q '"type":"message"'
+      - if: failure()
+        run: docker logs gateway

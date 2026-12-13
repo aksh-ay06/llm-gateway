@@ -1,0 +1,41 @@
+# Docker Compose demo: the gateway in front of two mock upstreams, so the whole stack runs with
+# no API key and no cost. To use the real API, run with GATEWAY_CONFIG=config/gateway.yaml and
+# set ANTHROPIC_API_KEY (see .env.example).
+
+server:
+  ledger_path: data/usage.sqlite
+  log_path: logs/requests.jsonl
+  otlp_endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+  admin_key_env: GATEWAY_ADMIN_KEY
+
+upstreams:
+  - name: mock-primary
+    base_url: http://mock-primary:9101
+    auth: {type: none}
+  - name: mock-secondary
+    base_url: http://mock-secondary:9102
+    auth: {type: none}
+
+routing:
+  attempts_per_upstream: 2
+  max_retry_after_s: 2
+  breaker: {failure_threshold: 10, cooldown_s: 10}
+
+apps:
+  - name: coverage-assistant
+    key_env: GATEWAY_KEY_COVERAGE
+    daily_usd_budget: 20
+    cache: {exact: true, semantic: true}
+  - name: claims-triage
+    key_env: GATEWAY_KEY_TRIAGE
+    daily_usd_budget: 20
+  - name: claims-extract
+    key_env: GATEWAY_KEY_EXTRACT
+    daily_usd_budget: 20
+  - name: loadtest
+    key_env: GATEWAY_KEY_LOADTEST
+    cache: {exact: true, semantic: true}
+
+prompts:
+  coverage-answer:
+    versions: {v2: 1.0, v1: 0.0}

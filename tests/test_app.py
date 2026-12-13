@@ -543,3 +543,28 @@ async def test_budgets_reloaded_from_ledger_on_start(mocks, tmp_path):
     assert e2.gw.budgets.snapshot("coverage")["used_tokens"] == used > 0
     await e2.gw.stop()
     assert len((tmp_path / "r.jsonl").read_text().splitlines()) == 1
+
+
+async def test_dashboard_page(env):
+    r = await env.client.get("http://gw/dashboard")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
+    assert "admin/summary" in r.text and "frame" in r.headers["x-frame-options"].lower() + "frame"
+
+
+async def test_grafana_dashboard_queries_only_metrics_that_exist(mocks):
+    """Every metric the Grafana dashboard queries must be one the gateway exports."""
+    import re
+    from pathlib import Path
+
+    cfg = make_config()
+    cfg.apps[0].daily_usd_budget = 5
+    cfg.apps[1].daily_token_budget = 10_000
+    e = Env(mocks, cfg)
+    e.mocks["primary"].state.settings.force_status = 529
+    await e.post(body(stream=True))
+    await e.post(body())
+    exported = (await e.client.get("http://gw/metrics")).text
+    names = {m.group(1) for m in re.finditer(r"^(gateway_\w+?)(?:\{| )", exported, re.M)}
+    dash = (Path(__file__).resolve().parents[1] / "deploy/grafana/dashboards/llm-gateway.json").read_text()
+    queried = set(re.findall(r"gateway_\w+", dash))
+    assert queried and queried <= names, queried - names

@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: llm-gateway
+    folder: LLM gateway
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

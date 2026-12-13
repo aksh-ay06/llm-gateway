@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM gateway</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-0: #f6f6f4;
+  --surface-1: #ffffff;
+  --border: #e3e3e0;
+  --grid: #ececea;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --good: #0aac23;
+  --warning: #fbb315;
+  --critical: #dc3c3d;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-0: #111111;
+    --surface-1: #191919;
+    --border: #2e2e2e;
+    --grid: #262626;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --series-1: #338ced;
+    --series-2: #e76624;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --surface-0: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --series-1: #338ced; --series-2: #e76624;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--surface-0);
+  color: var(--text-primary); min-height: 100vh; padding: 24px; }
+header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+h1 { font-size: 18px; margin: 0; font-weight: 600; }
+h2 { font-size: 14px; margin: 0 0 12px; font-weight: 600; }
+.muted { color: var(--text-secondary); }
+.controls { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+select, input, button { font: inherit; color: var(--text-primary); background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; }
+button { cursor: pointer; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile, .panel { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+.tile .label { color: var(--text-secondary); font-size: 12px; }
+.tile .value { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.tile .sub { color: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin: -4px 0 8px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+svg { display: block; width: 100%; height: 200px; overflow: visible; }
+svg text { fill: var(--text-secondary); font-size: 11px; }
+.tip { position: fixed; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 6px; padding: 6px 8px; font-size: 12px; box-shadow: 0 2px 8px rgb(0 0 0 / .12); display: none;
+  font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { color: var(--text-secondary); font-weight: 500; font-size: 12px; }
+td.num, th.num { text-align: right; }
+.status { display: inline-flex; gap: 6px; align-items: center; }
+.status svg { width: 12px; height: 12px; }
+.meter { height: 6px; background: var(--grid); border-radius: 3px; overflow: hidden; min-width: 90px; }
+.meter > div { height: 100%; background: var(--series-1); border-radius: 3px; }
+.scroll { overflow-x: auto; }
+#login { max-width: 360px; margin: 80px auto; }
+#err { color: var(--critical); }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <div id="login" class="panel" hidden>
+    <h2>Admin key</h2>
+    <p class="muted">The dashboard reads /admin/summary, which needs the gateway's admin key. It is kept in this tab only.</p>
+    <form id="loginForm"><input id="key" type="password" autocomplete="off" style="width:100%"> <p><button>Open dashboard</button></p></form>
+    <p id="err"></p>
+  </div>
+  <main id="main" hidden>
+    <header>
+      <h1>LLM gateway</h1><span class="muted" id="updated"></span>
+      <div class="controls">
+        <label class="muted" for="range">Range</label>
+        <select id="range"><option value="1">Last hour</option><option value="24" selected>Last 24 hours</option><option value="168">Last 7 days</option></select>
+        <button id="refresh">Refresh</button>
+      </div>
+    </header>
+    <section class="tiles" id="tiles"></section>
+    <section class="grid2">
+      <div class="panel"><h2>Requests per hour</h2>
+        <div class="legend"><span><i style="background:var(--series-1)"></i>Upstream</span><span><i style="background:var(--series-2)"></i>Cache hit</span></div>
+        <svg id="reqChart" role="img" aria-label="Requests per hour, upstream and cache hits"></svg></div>
+      <div class="panel"><h2>Spend per hour (USD)</h2>
+        <svg id="costChart" role="img" aria-label="Spend per hour in US dollars"></svg></div>
+    </section>
+    <section class="grid2">
+      <div class="panel scroll"><h2>Apps</h2><table id="apps"></table></div>
+      <div class="panel scroll"><h2>Upstreams</h2><table id="ups"></table></div>
+    </section>
+    <section class="grid2">
+      <div class="panel scroll"><h2>Models</h2><table id="models"></table></div>
+      <div class="panel scroll"><h2>Hourly data</h2><table id="hourly"></table></div>
+    </section>
+    <section class="panel scroll"><h2>Recent requests</h2><table id="recent"></table></section>
+  </main>
+  <div class="tip" id="tip"></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const fmtUsd = (v) => v == null ? "–" : v > 0 && v < 1 ? "$" + (+v.toPrecision(3)) : "$" + v.toFixed(2);
+const fmtInt = (v) => v == null ? "–" : Math.round(v).toLocaleString();
+const fmtPct = (v) => (v * 100).toFixed(1) + "%";
+const fmtMs = (v) => v == null ? "–" : v >= 1000 ? (v / 1000).toFixed(2) + " s" : Math.round(v) + " ms";
+const hourLabel = (ts) => new Date(ts * 1000).toLocaleString([], {month: "short", day: "numeric", hour: "2-digit"});
+let key = sessionStorage.getItem("gwAdminKey") || "";
+
+async function load() {
+  const hours = $("range").value;
+  const r = await fetch(`admin/summary?hours=${hours}`, {headers: key ? {"x-api-key": key} : {}});
+  if (r.status === 401) { showLogin(key ? "That key was refused." : ""); return; }
+  if (!r.ok) { $("updated").textContent = `Failed to load (${r.status})`; return; }
+  const d = await r.json();
+  $("login").hidden = true; $("main").hidden = false;
+  $("updated").textContent = "Updated " + new Date().toLocaleTimeString();
+  render(d, Number(hours));
+}
+
+function showLogin(msg) { $("main").hidden = true; $("login").hidden = false; $("err").textContent = msg; $("key").focus(); }
+
+function tile(label, value, sub) {
+  return `<div class="tile"><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div><div class="sub">${esc(sub || "")}</div></div>`;
+}
+
+function render(d, hours) {
+  const lat = d.latency_ms_upstream || {};
+  $("tiles").innerHTML = [
+    tile("Requests", fmtInt(d.requests), `last ${hours} h`),
+    tile("Cache hit rate", fmtPct(d.cache_hit_rate), "exact + semantic"),
+    tile("Spend", fmtUsd(d.cost_usd), "estimated from usage"),
+    tile("Saved by cache", fmtUsd(d.saved_usd), "what the hits would have cost"),
+    tile("Upstream p95", fmtMs(lat.p95), `p50 ${fmtMs(lat.p50)} · n ${fmtInt(lat.n)}`),
+  ].join("");
+
+  // Fill empty hours so gaps read as zero, not as missing bars.
+  const byHour = new Map(d.hourly.map((h) => [h.hour, h]));
+  const now = Math.floor(Date.now() / 3600000) * 3600;
+  const n = Math.min(hours, 168);
+  const rows = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const t = now - i * 3600, h = byHour.get(t) || {requests: 0, cost_usd: 0, cache_hits: 0, errors: 0};
+    rows.push({hour: t, hits: h.cache_hits || 0, upstream: (h.requests || 0) - (h.cache_hits || 0), cost: h.cost_usd || 0, errors: h.errors || 0});
+  }
+  barChart($("reqChart"), rows, [{key: "upstream", color: "var(--series-1)", name: "Upstream"}, {key: "hits", color: "var(--series-2)", name: "Cache hit"}], fmtInt);
+  barChart($("costChart"), rows, [{key: "cost", color: "var(--series-1)", name: "Spend"}], fmtUsd);
+
+  const budgets = d.budgets || {};
+  $("apps").innerHTML = `<tr><th>App</th><th class="num">Requests</th><th class="num">Errors</th><th class="num">Hit rate</th><th class="num">Spend</th><th class="num">Saved</th><th>Today's budget</th></tr>` +
+    d.by_app.map((a) => {
+      const b = budgets[a.app] || {};
+      const lim = b.daily_usd_budget != null ? [b.used_usd, b.daily_usd_budget, fmtUsd] : b.daily_token_budget != null ? [b.used_tokens, b.daily_token_budget, fmtInt] : null;
+      const meter = lim ? `<div class="meter" title="${esc(lim[2](lim[0]) + " of " + lim[2](lim[1]))}"><div style="width:${Math.min(100, lim[1] ? 100 * lim[0] / lim[1] : 100)}%"></div></div><span class="muted">${esc(lim[2](lim[0]))} / ${esc(lim[2](lim[1]))}</span>` : `<span class="muted">no limit</span>`;
+      return `<tr><td>${esc(a.app)}</td><td class="num">${fmtInt(a.requests)}</td><td class="num">${fmtInt(a.errors)}</td><td class="num">${fmtPct(a.requests ? (a.cache_hits || 0) / a.requests : 0)}</td><td class="num">${fmtUsd(a.cost_usd)}</td><td class="num">${fmtUsd(a.saved_usd)}</td><td>${meter}</td></tr>`;
+    }).join("");
+
+  const served = new Map(d.by_upstream.map((u) => [u.upstream, u]));
+  $("ups").innerHTML = `<tr><th>Upstream</th><th>Circuit</th><th class="num">Served</th><th class="num">As failover</th><th class="num">Times opened</th></tr>` +
+    Object.entries(d.upstreams).map(([name, u]) => {
+      const s = served.get(name) || {};
+      return `<tr><td>${esc(name)}</td><td>${statusCell(u)}</td><td class="num">${fmtInt(s.requests || 0)}</td><td class="num">${fmtInt(s.failovers || 0)}</td><td class="num">${fmtInt(u.times_opened)}</td></tr>`;
+    }).join("");
+
+  $("models").innerHTML = `<tr><th>Model</th><th class="num">Requests</th><th class="num">Input tokens</th><th class="num">Output tokens</th><th class="num">Spend</th></tr>` +
+    d.by_model.map((m) => `<tr><td>${esc(m.model)}</td><td class="num">${fmtInt(m.requests)}</td><td class="num">${fmtInt(m.input_tokens)}</td><td class="num">${fmtInt(m.output_tokens)}</td><td class="num">${fmtUsd(m.cost_usd)}</td></tr>`).join("");
+
+  $("hourly").innerHTML = `<tr><th>Hour</th><th class="num">Upstream</th><th class="num">Cache hits</th><th class="num">Errors</th><th class="num">Spend</th></tr>` +
+    rows.filter((r) => r.upstream + r.hits > 0).reverse().map((r) => `<tr><td>${esc(hourLabel(r.hour))}</td><td class="num">${fmtInt(r.upstream)}</td><td class="num">${fmtInt(r.hits)}</td><td class="num">${fmtInt(r.errors)}</td><td class="num">${fmtUsd(r.cost)}</td></tr>`).join("");
+
+  $("recent").innerHTML = `<tr><th>Time</th><th>App</th><th>Model</th><th>Upstream</th><th class="num">Status</th><th>Cache</th><th class="num">Tokens in / out</th><th class="num">Latency</th><th class="num">Cost</th><th>Prompt</th></tr>` +
+    d.recent.map((r) => `<tr><td>${esc(new Date(r.ts * 1000).toLocaleTimeString())}</td><td>${esc(r.app)}</td><td>${esc(r.model || r.requested_model)}</td><td>${esc(r.upstream || "–")}${r.failover ? ' <span class="muted">(failover)</span>' : ""}</td><td class="num">${esc(r.status)}</td><td>${esc(r.cache)}</td><td class="num">${fmtInt(r.input_tokens)} / ${fmtInt(r.output_tokens)}</td><td class="num">${fmtMs(r.latency_ms)}</td><td class="num">${fmtUsd(r.cost_usd)}</td><td class="muted">${esc(r.prompt_version || "")}</td></tr>`).join("");
+}
+
+const ICONS = {
+  closed: '<svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="var(--good)"/><path d="M3.5 6.2l1.7 1.6 3.3-3.4" stroke="#fff" stroke-width="1.5" fill="none"/></svg>',
+  half_open: '<svg viewBox="0 0 12 12"><path d="M6 1l5 9.5H1z" fill="var(--warning)"/></svg>',
+  open: '<svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="var(--critical)"/><path d="M4 4l4 4M8 4l-4 4" stroke="#fff" stroke-width="1.5"/></svg>',
+};
+function statusCell(u) {
+  const label = {closed: "Healthy", half_open: "Probing", open: `Open, retry in ${u.retry_in_s}s`}[u.state];
+  return `<span class="status">${ICONS[u.state]}${esc(label)}</span>`;
+}
+
+// Stacked bars: one axis, 2px surface gap between segments and bars, rounded data end, hover tooltip.
+function barChart(svg, rows, series, fmt) {
+  const W = svg.clientWidth || 600, H = 200, padL = 52, padB = 22, padT = 8;
+  const totals = rows.map((r) => series.reduce((s, k) => s + r[k.key], 0));
+  const max = niceMax(Math.max(...totals, 0));
+  const plotW = W - padL, plotH = H - padB - padT;
+  const step = plotW / rows.length, bw = Math.max(1, step - 2);
+  const y = (v) => padT + plotH - (max ? v / max * plotH : 0);
+  let out = "";
+  for (let i = 0; i <= 4; i++) {
+    const v = max * i / 4, yy = y(v);
+    out += `<line x1="${padL}" x2="${W}" y1="${yy}" y2="${yy}" stroke="var(--grid)"/>`;
+    // Ticks keep 3 significant digits, so small spends don't all round to the same cent.
+    const tick = (fmt === fmtUsd ? "$" : "") + (+v.toPrecision(3)).toLocaleString();
+    out += `<text x="${padL - 6}" y="${yy + 4}" text-anchor="end">${esc(tick)}</text>`;
+  }
+  const labelEvery = Math.ceil(rows.length / 6);
+  rows.forEach((r, i) => {
+    const x = padL + i * step + 1;
+    let base = 0;
+    series.forEach((s, si) => {
+      const v = r[s.key];
+      if (v <= 0) return;
+      const top = si === series.length - 1 || series.slice(si + 1).every((t) => r[t.key] <= 0);
+      const y0 = y(base), y1 = y(base + v), h = Math.max(1, y0 - y1 - (base > 0 ? 2 : 0));
+      out += top ? roundedTop(x, y1, bw, h, s.color) : `<rect x="${x}" y="${y1}" width="${bw}" height="${h}" fill="${s.color}"/>`;
+      base += v;
+    });
+    if (i % labelEvery === 0) out += `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${esc(rows.length > 24 ? hourLabel(r.hour).split(",")[0] : new Date(r.hour * 1000).getHours() + ":00")}</text>`;
+    out += `<rect x="${padL + i * step}" y="${padT}" width="${step}" height="${plotH}" fill="transparent" data-i="${i}"/>`;
+  });
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = out;
+  svg.onmousemove = (e) => {
+    const i = e.target.dataset && e.target.dataset.i;
+    if (i === undefined) return hideTip();
+    const r = rows[i];
+    showTip(e, `<b>${esc(hourLabel(r.hour))}</b><br>` + series.map((s) => `<i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${s.color}"></i> ${esc(s.name)}: ${esc(fmt(r[s.key]))}`).join("<br>"));
+  };
+  svg.onmouseleave = hideTip;
+}
+function roundedTop(x, y, w, h, color) {
+  const r = Math.min(4, w / 2, h);
+  return `<path d="M${x},${y + h} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h} Z" fill="${color}"/>`;
+}
+function niceMax(v) {
+  if (v <= 0) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+}
+function showTip(e, html) { const t = $("tip"); t.innerHTML = html; t.style.display = "block"; t.style.left = (e.clientX + 12) + "px"; t.style.top = (e.clientY + 12) + "px"; }
+function hideTip() { $("tip").style.display = "none"; }
+
+$("loginForm").onsubmit = (e) => { e.preventDefault(); key = $("key").value.trim(); sessionStorage.setItem("gwAdminKey", key); load(); };
+$("refresh").onclick = load;
+$("range").onchange = load;
+load();
+setInterval(() => { if (!$("main").hidden) load(); }, 15000);
+</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+# The gateway, two mock upstreams, and the observability stack:
+#   gateway     http://localhost:8080  (/v1/messages, /dashboard, /metrics)
+#   jaeger      http://localhost:16686 (traces)
+#   prometheus  http://localhost:9090
+#   grafana     http://localhost:3000  (dashboard "LLM gateway")
+# Start: cp .env.example .env, fill in keys, then: docker compose up --build
+
+x-mock: &mock
+  build: .
+  entrypoint: ["llm-gateway", "mock"]
+  restart: unless-stopped
+
+services:
+  gateway:
+    build: .
+    command: ["serve", "--config", "${GATEWAY_CONFIG:-config/compose.yaml}", "--host", "0.0.0.0", "--port", "8080"]
+    ports: ["8080:8080"]
+    env_file: .env
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+    volumes:
+      - gateway-data:/app/data
+    depends_on: [mock-primary, mock-secondary, jaeger]
+    restart: unless-stopped
+
+  mock-primary:
+    <<: *mock
+    # Injects some 529s and 429s, so failover shows up on the dashboards.
+    command: ["--host", "0.0.0.0", "--port", "9101", "--latency-ms", "300", "--jitter-ms", "200", "--p529", "0.05", "--p429", "0.03", "--retry-after-s", "1"]
+
+  mock-secondary:
+    <<: *mock
+    command: ["--host", "0.0.0.0", "--port", "9102", "--latency-ms", "400", "--jitter-ms", "200"]
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports: ["16686:16686"]
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports: ["9090:9090"]
+    depends_on: [gateway]
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["3000:3000"]
+    depends_on: [prometheus]
+
+volumes:
+  gateway-data:

@@ -21,6 +21,7 @@ import logging
 import time
 import uuid
 from contextlib import asynccontextmanager
+from pathlib import Path
 from dataclasses import dataclass, field
 from typing import Any, AsyncIterator
 
@@ -530,6 +531,16 @@ def create_app(cfg: GatewayConfig, **kwargs: Any) -> FastAPI:
         gw.exact.clear()
         gw.semantic.clear()
         return JSONResponse({"cleared": True})
+
+    dashboard = (Path(__file__).parent / "static" / "dashboard.html").read_bytes()
+
+    @app.get("/dashboard")
+    async def dashboard_page() -> Response:
+        # The page itself holds no data; it asks for the admin key before reading /admin/summary.
+        return Response(dashboard, media_type="text/html; charset=utf-8",
+                        headers={"cache-control": "no-store", "x-frame-options": "DENY",
+                                 "content-security-policy": "default-src 'self'; style-src 'unsafe-inline'; "
+                                                            "script-src 'unsafe-inline'; img-src 'self' data:"})
 
     gw.telemetry.mount(app, gw)
     return app

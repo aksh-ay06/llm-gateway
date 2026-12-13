@@ -52,3 +52,74 @@ I first set the threshold at 0.92 by feel. Then I measured it.
   real traffic: log near-misses (similarity just under the threshold) and label them.
 - **A regression test** (`test_calibrated_default_threshold_has_no_false_hits_on_the_pair_set`)
   fails if a change to the embedder brings back a false hit.
+
+## 2026-12-13: State lives in one process
+
+- **Caches, budget counters, rate limiters and circuit breakers are in memory.** The usage ledger
+  (SQLite) is the only thing on disk, and budgets are reloaded from it at startup.
+- **So the gateway runs as one process.** `llm-gateway serve --workers 4` refuses to start:
+  four workers would each enforce the whole daily budget and warm four separate caches.
+- **What it costs:** one process tops out at ~235 req/s on the dev laptop (below). That is above
+  the target, and far above what Projects 1–3 send. Running several instances needs the exact
+  cache and the budget counters in Redis; that is the first item after version 1.
+
+## 2026-12-13: The load test found the connection pool, not the gateway, was the limit
+
+- **Symptom:** at 300 req/s offered, throughput stuck near 165 req/s and the gateway sat at one
+  full core, with cache hits (which never leave the process) taking seconds.
+- **Profile** (cProfile on the live server under Locust): most CPU was in httpcore's
+  `_assign_requests_to_connections` — 20 million `is_idle()` calls in 35 s. httpcore 1.0 rescans
+  the pool on every request, and its cleanup step counts idle connections once per idle
+  connection, so the cost per request grows with the square of the pool size. An LLM gateway needs
+  a large pool, because every upstream call holds a connection for seconds.
+- **What didn't work:** a smaller pool per upstream (still quadratic), and a semaphore in front
+  of httpcore so it never queues (the cleanup scan remained).
+- **Fix:** upstream calls go through `httpx-aiohttp`, which runs httpx requests on aiohttp's
+  connection pool and maps its errors to httpx's. The adapters and their tests didn't change. A
+  per-upstream FIFO semaphore caps open requests and exports `gateway_upstream_in_flight`.
+- **Result, back to back on the same machine state, 150 req/s offered:**
+
+  | Upstream client | Served | p95 | p95 cache hits |
+  |---|---:|---:|---:|
+  | httpx, one shared pool (commit cb73771) | 80 req/s | 5.8 s | 2.9 s |
+  | httpx, bounded pool per upstream | 77–85 req/s | 5.5–5.9 s | 2.5–2.8 s |
+  | httpx-aiohttp, bounded per upstream | 145 req/s | 1.09 s | 0.34 s |
+
+- **The ceiling now:** ~235 req/s at 300 offered (p95 2.8 s), with the remaining time in
+  Windows' IOCP event loop. uvloop doesn't run on Windows; on Linux it should be higher, but I
+  haven't measured it.
+- **On the numbers themselves:** the laptop's speed drifted between runs (power and other apps).
+  The same old commit served 147 req/s in the morning and 80 in the afternoon. Only back-to-back
+  comparisons are evidence; every results file records the machine and settings.
+- `server.upstream_http: httpx` keeps httpx's own client as an option.
+
+## 2026-12-13: The mock rejects fast and answers slowly
+
+The first mock waited the full model latency before returning an injected 429 or 529. The real
+API rejects in milliseconds, so that charged every failover a whole extra model call and made
+failover look slower than it is. The mock now waits `error_latency_ms` (20 ms) before an error
+and the full latency before an answer.
+
+## 2026-12-13: What the load test shows, and what it doesn't
+
+At 150 req/s offered, 60 s per scenario, mocks answering in 0.8 s ± 0.4 s:
+
+| Scenario | Served | Errors | Cache hit rate | p95 |
+|---|---:|---:|---:|---:|
+| Healthy upstreams | 146.8 req/s | 0% | 80.9% | 1.06 s |
+| Primary fails 12% of calls (529, 429) | 146.6 req/s | 0% | 80.9% | 1.06 s |
+| Primary down for 30% of the run, with failover | 146.3 req/s | 0% | 80.8% | 1.08 s |
+| The same outage, failover off | 146.8 req/s | 8.6% (20.3% during it) | 86.6% | 0.96 s |
+
+- **Failover:** every request during the outage succeeded. The primary's circuit opened 5 times
+  (it probes every 5 s and fails again while the outage lasts), so most requests skipped the dead
+  upstream instead of paying for a failed attempt.
+- **Without failover**, 20% of requests failed during the outage, all of them cache misses. The
+  cache kept the other 80% working. Errors continued for a few seconds after the outage, until
+  the circuit's cooldown let a probe through.
+- **The cache hit rate is a property of the workload, not the gateway.** The load test asks 400
+  distinct questions with a Zipf popularity (s = 1.1), in three wordings, plus 15% one-off
+  questions. Real reviewer traffic may repeat less. The number to watch in production is the
+  dashboard's hit rate, not this one.
+- **Not measured:** the real API (its latency, and long streamed answers that hold a connection
+  for tens of seconds), Linux, and the Docker image under load.

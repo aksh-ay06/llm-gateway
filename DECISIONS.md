@@ -145,3 +145,44 @@ Two things it taught me:
 The run used a short-lived OAuth token from `ant auth login`, sent upstream as a bearer token
 (upstream `auth.type: bearer`). It was read into an environment variable for the run, never
 printed, logged or written, which the run checks by grepping its own log and results.
+
+## 2026-12-13: Projects 1-3 through the gateway, and message threads
+
+Each project ran end to end through the gateway against the real API, with only
+`ANTHROPIC_BASE_URL` and `ANTHROPIC_API_KEY` changed (about $0.27 in total, each app capped at $1
+in the run's config):
+
+| Project | What ran | Result through the gateway |
+|---|---|---|
+| 1, coverage assistant | `coverage ask`, the same question twice | Answered with citations ($0.066); the repeat was an exact cache hit, $0 |
+| 2, triage agent | `triage run CLM-000350`, twice | Proposed `recommend_deny` in 3 steps both times ($0.074, then $0.056 with Anthropic's prompt cache) |
+| 3, extraction | `extract run` on one claim, twice | Extracted on Haiku 5.5 ($0.0005); the repeat was an exact cache hit, $0 |
+| 3, eval key | the same document twice | Both calls went to the API: eval keys never use the cache |
+
+**The bug it found.** Project 2 failed on its second run. Its agent uses the SDK's tool runner,
+which uses message threads (beta): after the first turn, the SDK sends only the new messages and
+`thread: {type: continue, previous_message_id}`, and the API holds the rest. The gateway served
+turn 1 from its exact cache under a new id, the API had no thread for that id, and turn 2 got a
+404. The SDK recovers from exactly that (it replays the conversation as a new thread) when the
+error carries `error.details.error_code: thread_not_found`, but the gateway had treated the 404
+as "this upstream lacks the model", tried the fallback model, and replaced the API's error with
+its own, details gone.
+
+The fix, in three parts:
+
+- **Threaded requests are never cached** (lookup or store): a continue depends on state the API
+  holds, and a cached reply's id has no thread behind it.
+- **A continue goes to the upstream that created its thread** (reply id -> upstream, in memory,
+  last 100,000 replies), and threaded requests never fall back to another model. If that upstream
+  is down, the gateway answers `thread_not_found` itself, and the SDK replays the conversation as
+  a new thread on whichever upstream is up. A test drives the real SDK through exactly that.
+- **Thread errors pass through untouched**: no failover, no retry (409 `thread_already_continued`
+  is normally retryable), no circuit-breaker failure.
+
+The mock upstream now holds threads per upstream, the way the API does, and 15 tests cover this;
+with the fix removed, 4 of them fail, one of them the real SDK repeating Project 2's failure.
+
+**Still open.** The projects compute their own cost from `usage`, so a gateway cache hit is logged
+in the project as if it were paid (Project 1's log says $0.066 for the cached repeat; the gateway's
+ledger says $0). The gateway's ledger is right; reading `x-gateway-cost-usd` in each project would
+fix their logs. Eval runs are unaffected, since eval keys never hit the cache.

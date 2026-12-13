@@ -68,7 +68,7 @@ Every response says what happened: `x-gateway-upstream`, `x-gateway-cache`,
 
 ```bash
 uv sync
-uv run pytest -q                                  # 340 tests, no network, no API key
+uv run pytest -q                                  # 355 tests, no network, no API key
 
 # Gateway in front of two mock upstreams, no API key needed:
 export GATEWAY_KEY_LOADTEST=dev-key
@@ -100,8 +100,10 @@ Projects 1–3 at the gateway, see [docs/integration.md](docs/integration.md). T
   smoke-tests the container; the Compose stack (Jaeger, Prometheus, Grafana) hasn't been run.
 - **AWS.** The deployment guide and task definition are written, not deployed.
 - **Linux performance.** All numbers are from Windows, where uvloop is unavailable.
-- **Projects 1–3 switched over.** The switch is two environment variables per project
-  ([docs/integration.md](docs/integration.md)); their repositories weren't changed.
+- **Projects 1–3 under real traffic.** Each ran end to end through the gateway against the real
+  API (one question, one claim, one document, each twice; results in
+  [DECISIONS.md](DECISIONS.md)), but not at volume or over days. That run found that threaded
+  agent requests must never be cached, now fixed and tested.
 
 ## Layout
 

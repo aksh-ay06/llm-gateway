@@ -38,8 +38,10 @@ class GatewayError(Exception):
         error_type: str | None = None,
         headers: Mapping[str, str] | None = None,
         retryable: bool | None = None,
+        details: Mapping[str, object] | None = None,
     ):
         super().__init__(message)
+        self.details = dict(details) if details else None
         self.status = status
         self.message = message
         self.error_type = error_type or ERROR_TYPES.get(status, "api_error")
@@ -49,7 +51,10 @@ class GatewayError(Exception):
             self.headers["x-should-retry"] = "true" if retryable else "false"
 
     def body(self, request_id: str | None = None) -> dict:
-        return error_body(self.error_type, self.message, request_id)
+        body = error_body(self.error_type, self.message, request_id)
+        if self.details:
+            body["error"]["details"] = self.details  # e.g. {"error_code": "thread_not_found"}: the SDK acts on it
+        return body
 
 
 def error_body(error_type: str, message: str, request_id: str | None = None) -> dict:

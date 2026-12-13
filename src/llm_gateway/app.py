@@ -20,6 +20,7 @@ import json
 import logging
 import time
 import uuid
+from collections import OrderedDict
 from contextlib import asynccontextmanager
 from pathlib import Path
 from dataclasses import dataclass, field
@@ -81,6 +82,7 @@ class Ctx:
     route: RouteInfo | None = None
     reservation: Reservation | None = None
     span: Any = None
+    thread: bool = False  # the request creates or continues a server-side message thread
 
     def headers(self, **extra: Any) -> dict[str, str]:
         h = {"x-gateway-request-id": self.request_id, "x-gateway-cache": self.cache}
@@ -116,6 +118,9 @@ class Gateway:
             for u in cfg.upstreams
         ]
         self.router = Router(self.upstreams, cfg.routing)
+        # Message threads live on the upstream that created them: reply id -> upstream name.
+        self.thread_upstreams: OrderedDict[str, str] = OrderedDict()
+        self.max_threads = 100_000
         self.prices = PriceTable(cfg.pricing)
         self.budgets = BudgetManager(cfg.apps, self.prices, clock=clock)
         self.ratelimits = RateLimiter(cfg.apps, clock=monotonic)
@@ -192,7 +197,15 @@ class Gateway:
         model = body.get("model")
         if not isinstance(model, str) or not model:
             raise GatewayError(400, "model: a model ID string is required")
-        if not isinstance(body.get("messages"), list) or not body["messages"]:
+        thread = body.get("thread")
+        ctx.thread = thread is not None
+        continue_from = None
+        if isinstance(thread, dict) and thread.get("type") == "continue":
+            continue_from = thread.get("previous_message_id")
+            if not isinstance(continue_from, str) or not continue_from:
+                raise GatewayError(400, "thread.previous_message_id: a message ID string is required")
+        # A thread `continue` sends only what the server lacks, which may be nothing (after pause_turn).
+        if not isinstance(body.get("messages"), list) or (not body["messages"] and continue_from is None):
             raise GatewayError(400, "messages: a non-empty list is required")
         stream = body.get("stream", False)
         if not isinstance(stream, bool):
@@ -204,7 +217,7 @@ class Gateway:
 
         # Prompt registry
         prompt_header = request.headers.get("x-gateway-prompt")
-        if prompt_header:
+        if prompt_header and continue_from is None:  # a continue may not resend `system`: the thread holds it
             sticky = request.headers.get("x-gateway-prompt-key") or (body.get("metadata") or {}).get("user_id")
             pv = self.prompts.resolve(prompt_header, sticky)
             body = ctx.body = apply_prompt(body, pv)
@@ -216,7 +229,9 @@ class Gateway:
         mode = request.headers.get("x-gateway-cache", "default").strip().lower()
         if mode not in CACHE_MODES:
             raise GatewayError(400, f"x-gateway-cache must be one of {sorted(CACHE_MODES)}")
-        live = request_uses_live_tools(body)
+        # Threaded requests are never cached: a continue depends on state the API holds, and a reply
+        # served from the cache has an id the API has no thread for.
+        live = request_uses_live_tools(body) or ctx.thread
         use_exact = self.cfg.cache.exact.enabled and app.cache.exact and not live
         use_sem = self.cfg.cache.semantic.enabled and app.cache.semantic and not live
         if mode == "bypass" or (not use_exact and not use_sem):
@@ -254,23 +269,52 @@ class Gateway:
                 vec = qvec if qvec is not None else await self._embed(qtext)
                 self.semantic.add(scope, qtext, message, cost, vec=vec)
 
+        # A continue goes to the upstream holding its thread. A thread is created on one model, so
+        # threaded requests never fall back to another one.
+        route_opts = {"pin": self.thread_upstreams.get(continue_from) if continue_from else None,
+                      "model_fallback": not ctx.thread}
         try:
             if not stream:
                 with self.telemetry.span("gateway.upstream", ctx):
-                    completion, ctx.route = await self.router.create(body, headers, app)
+                    completion, ctx.route = await self._route_thread_aware(
+                        self.router.create, body, headers, app, route_opts)
                 message = completion.message
                 cost = self._finish(ctx, message)
+                self._remember_thread(ctx, message)
                 await store(message, cost)
                 return JSONResponse(message, headers={**completion.headers,
                                                       **ctx.headers(**{"x-gateway-cost-usd": _fmt(cost)})})
             with self.telemetry.span("gateway.upstream", ctx):
-                handle, ctx.route = await self.router.open_stream(body, headers, app)
+                handle, ctx.route = await self._route_thread_aware(
+                    self.router.open_stream, body, headers, app, route_opts)
         except BaseException:
             if ctx.reservation:
                 self.budgets.release(ctx.reservation)
             raise
         return StreamingResponse(self._relay(ctx, handle, store), media_type="text/event-stream",
                                  headers={**handle.headers, **ctx.headers(), "cache-control": "no-cache"})
+
+    async def _route_thread_aware(self, call, body, headers, app, opts):
+        try:
+            return await call(body, headers, app, **opts)
+        except NoRoute as e:
+            if opts["pin"] and getattr(e.error, "raw_body", None) is None:
+                # The upstream holding the thread can't answer. Say the thread is gone: the SDK then
+                # replays the whole conversation as a new thread, which any upstream can take.
+                err = GatewayError(404, f"the upstream holding this thread ({opts['pin']}) is unavailable: "
+                                        f"{e.error.message}; replay the conversation as a new thread",
+                                   details={"error_code": "thread_not_found"}, retryable=False)
+                raise NoRoute(err, e.info) from e
+            raise
+
+    def _remember_thread(self, ctx: Ctx, message: dict[str, Any]) -> None:
+        mid = message.get("id")
+        if not ctx.thread or not isinstance(mid, str) or not ctx.route or not ctx.route.upstream:
+            return
+        self.thread_upstreams[mid] = ctx.route.upstream
+        self.thread_upstreams.move_to_end(mid)
+        while len(self.thread_upstreams) > self.max_threads:
+            self.thread_upstreams.popitem(last=False)
 
     async def _relay(self, ctx: Ctx, handle, store) -> AsyncIterator[bytes]:
         parser, acc = SSEParser(), MessageAccumulator()
@@ -308,6 +352,7 @@ class Gateway:
                 message = None
             if message is not None and outcome == "ok":
                 cost = self._finish(ctx, message, ttft=ttft)
+                self._remember_thread(ctx, message)
                 if acc.json_ok:
                     await _quietly(store(message, cost))
             else:

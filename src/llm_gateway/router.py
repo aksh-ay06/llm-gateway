@@ -75,11 +75,13 @@ class Router:
             chain += [m for m in self.routing.model_fallbacks.get(model, []) if app.allows_model(m)]
         return chain
 
-    async def create(self, body: dict[str, Any], headers: Mapping[str, str], app: AppConfig) -> tuple[Completion, RouteInfo]:
-        return await self._route(body, headers, app, stream=False)
+    async def create(self, body: dict[str, Any], headers: Mapping[str, str], app: AppConfig, *,
+                     pin: str | None = None, model_fallback: bool = True) -> tuple[Completion, RouteInfo]:
+        return await self._route(body, headers, app, stream=False, pin=pin, model_fallback=model_fallback)
 
-    async def open_stream(self, body: dict[str, Any], headers: Mapping[str, str], app: AppConfig) -> tuple[StreamHandle, RouteInfo]:
-        return await self._route(body, headers, app, stream=True)
+    async def open_stream(self, body: dict[str, Any], headers: Mapping[str, str], app: AppConfig, *,
+                          pin: str | None = None, model_fallback: bool = True) -> tuple[StreamHandle, RouteInfo]:
+        return await self._route(body, headers, app, stream=True, pin=pin, model_fallback=model_fallback)
 
     async def count_tokens(self, body: dict[str, Any], headers: Mapping[str, str]) -> tuple[bytes, dict[str, str], str]:
         last: UpstreamError | None = None
@@ -104,14 +106,18 @@ class Router:
         if b:
             b.record_failure()
 
-    async def _route(self, body: dict[str, Any], headers: Mapping[str, str], app: AppConfig, stream: bool):
+    async def _route(self, body: dict[str, Any], headers: Mapping[str, str], app: AppConfig, stream: bool,
+                     pin: str | None = None, model_fallback: bool = True):
+        """`pin`: try only this upstream (a thread lives on the upstream that created it)."""
         requested = body["model"]
         info = RouteInfo(upstream="", model=requested, model_fallback=False)
         last: UpstreamError | None = None
         tried_any = False
-        for model in self.models_for(requested, app):
+        models = self.models_for(requested, app) if model_fallback else [requested]
+        upstreams = [u for u in self.upstreams if u.name == pin] if pin else self.upstreams
+        for model in models:
             candidate_body = body if model == requested else {**body, "model": model}
-            for up in self.upstreams:
+            for up in upstreams:
                 key = f"{up.name}/{model}"
                 reason = up.ineligible_reason(candidate_body)
                 if reason:

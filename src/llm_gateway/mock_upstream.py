@@ -152,6 +152,15 @@ def create_mock_app(settings: MockSettings | None = None) -> FastAPI:
             await asyncio.sleep(delay / 1000)
         return None
 
+    threads: dict[str, list[dict[str, Any]]] = {}
+    continued: set[str] = set()
+    app.state.threads = threads
+
+    def thread_error(status: int, etype: str, code: str, msg: str) -> JSONResponse:
+        count(str(status))
+        return JSONResponse({"type": "error", "error": {"type": etype, "message": msg, "details": {"error_code": code}}},
+                            status_code=status, headers={"request-id": f"req_mock_err_{rng.getrandbits(48):012x}"})
+
     @app.post("/v1/messages")
     async def messages(request: Request) -> Response:
         body = await request.json()
@@ -160,9 +169,30 @@ def create_mock_app(settings: MockSettings | None = None) -> FastAPI:
         failed = await gate(request)
         if failed:
             return failed
-        if not isinstance(body.get("messages"), list) or not body["messages"]:
+        thread = body.get("thread")
+        is_continue = isinstance(thread, dict) and thread.get("type") == "continue"
+        if not isinstance(body.get("messages"), list) or (not body["messages"] and not is_continue):
             return error(400, "invalid_request_error", "messages: field required")
-        msg = build_message(body)
+        if thread is not None:
+            # Message threads, as the API holds them: a continue names the reply it follows, and
+            # only this upstream knows that reply. Thread state isn't shared between upstreams.
+            history = list(body["messages"])
+            if is_continue:
+                prev = thread.get("previous_message_id")
+                held = threads.get(prev)
+                if held is None:
+                    return thread_error(404, "not_found_error", "thread_not_found",
+                                        "No thread state was found for the requested `previous_message_id`.")
+                if prev in continued:
+                    return thread_error(409, "conflict_error", "thread_already_continued",
+                                        "This thread was already continued from that message.")
+                continued.add(prev)
+                history = held + history
+            msg = build_message({**body, "messages": history})
+            msg["id"] = f"msg_mock_thr_{rng.getrandbits(64):016x}"
+            threads[msg["id"]] = history + [{"role": "assistant", "content": msg["content"]}]
+        else:
+            msg = build_message(body)
         count("200")
         if not body.get("stream"):
             return JSONResponse(msg, headers={"request-id": f"req_mock_{msg['id'][-12:]}"})

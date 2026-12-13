@@ -49,6 +49,11 @@ model can't read Opus 5.5's thinking blocks (the API drops them), so a run that 
 continues without its earlier reasoning. The response header `x-gateway-model-fallback: true`
 says when that happened, and the agent's run log should record it.
 
+Its agent runs on the SDK's tool runner, which uses message threads: the API holds the
+conversation, and each later turn sends only what's new. The gateway never caches threaded
+requests and sends each later turn to the upstream that holds the thread. If that upstream is
+down, the SDK is told the thread is gone and replays the conversation on another one by itself.
+
 **Claims document extraction.** Its tier calls are one-shot and deterministic for a given
 document, so the exact cache saves a re-run when a document is re-extracted.
 

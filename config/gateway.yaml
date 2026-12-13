@@ -39,17 +39,17 @@ routing:
 
 cache:
   exact: {enabled: true, ttl_s: 3600, max_entries: 10000}
-  semantic: {enabled: true, threshold: 0.92, ttl_s: 3600, embedder: hashing}
+  semantic: {enabled: true, threshold: 0.90, ttl_s: 3600, embedder: hashing}  # calibrated: evals/calibrate_semantic.py
 
 apps:
-  # Project 1: policy questions repeat and get paraphrased, so the semantic cache is on, with a
-  # high threshold. Numbers in the question must still match exactly (see DECISIONS.md).
+  # Project 1: policy questions repeat and get reworded, so the semantic cache is on. Codes,
+  # amounts and negations must still match exactly (see DECISIONS.md, 2026-12-13).
   - name: coverage-assistant
     key_env: GATEWAY_KEY_COVERAGE
     daily_token_budget: 5000000
     daily_usd_budget: 25
     requests_per_minute: 600
-    cache: {exact: true, semantic: true, semantic_threshold: 0.95}
+    cache: {exact: true, semantic: true}
 
   # Project 2: an agent loop. Exact cache only: a near-match on a different claim is a wrong answer.
   - name: claims-triage

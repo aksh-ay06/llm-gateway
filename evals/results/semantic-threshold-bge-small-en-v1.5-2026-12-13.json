@@ -1,0 +1,735 @@
+{
+  "embedder": "bge-small-en-v1.5",
+  "pairs": 54,
+  "sweep": [
+    {
+      "threshold": 0.5,
+      "recall_same": 1.0,
+      "false_hits": 22,
+      "false_hit_kinds": {
+        "condition": 2,
+        "device": 4,
+        "detail": 8,
+        "population": 1,
+        "service": 5,
+        "payer": 1,
+        "setting": 1
+      },
+      "stopped_by_guards": 8
+    },
+    {
+      "threshold": 0.525,
+      "recall_same": 1.0,
+      "false_hits": 22,
+      "false_hit_kinds": {
+        "condition": 2,
+        "device": 4,
+        "detail": 8,
+        "population": 1,
+        "service": 5,
+        "payer": 1,
+        "setting": 1
+      },
+      "stopped_by_guards": 8
+    },
+    {
+      "threshold": 0.55,
+      "recall_same": 1.0,
+      "false_hits": 22,
+      "false_hit_kinds": {
+        "condition": 2,
+        "device": 4,
+        "detail": 8,
+        "population": 1,
+        "service": 5,
+        "payer": 1,
+        "setting": 1
+      },
+      "stopped_by_guards": 8
+    },
+    {
+      "threshold": 0.575,
+      "recall_same": 1.0,
+      "false_hits": 22,
+      "false_hit_kinds": {
+        "condition": 2,
+        "device": 4,
+        "detail": 8,
+        "population": 1,
+        "service": 5,
+        "payer": 1,
+        "setting": 1
+      },
+      "stopped_by_guards": 8
+    },
+    {
+      "threshold": 0.6,
+      "recall_same": 1.0,
+      "false_hits": 22,
+      "false_hit_kinds": {
+        "condition": 2,
+        "device": 4,
+        "detail": 8,
+        "population": 1,
+        "service": 5,
+        "payer": 1,
+        "setting": 1
+      },
+      "stopped_by_guards": 8
+    },
+    {
+      "threshold": 0.625,
+      "recall_same": 1.0,
+      "false_hits": 22,
+      "false_hit_kinds": {
+        "condition": 2,
+        "device": 4,
+        "detail": 8,
+        "population": 1,
+        "service": 5,
+        "payer": 1,
+        "setting": 1
+      },
+      "stopped_by_guards": 8
+    },
+    {
+      "threshold": 0.65,
+      "recall_same": 1.0,
+      "false_hits": 22,
+      "false_hit_kinds": {
+        "condition": 2,
+        "device": 4,
+        "detail": 8,
+        "population": 1,
+        "service": 5,
+        "payer": 1,
+        "setting": 1
+      },
+      "stopped_by_guards": 8
+    },
+    {
+      "threshold": 0.675,
+      "recall_same": 1.0,
+      "false_hits": 22,
+      "false_hit_kinds": {
+        "condition": 2,
+        "device": 4,
+        "detail": 8,
+        "population": 1,
+        "service": 5,
+        "payer": 1,
+        "setting": 1
+      },
+      "stopped_by_guards": 8
+    },
+    {
+      "threshold": 0.7,
+      "recall_same": 1.0,
+      "false_hits": 22,
+      "false_hit_kinds": {
+        "condition": 2,
+        "device": 4,
+        "detail": 8,
+        "population": 1,
+        "service": 5,
+        "payer": 1,
+        "setting": 1
+      },
+      "stopped_by_guards": 8
+    },
+    {
+      "threshold": 0.725,
+      "recall_same": 1.0,
+      "false_hits": 22,
+      "false_hit_kinds": {
+        "condition": 2,
+        "device": 4,
+        "detail": 8,
+        "population": 1,
+        "service": 5,
+        "payer": 1,
+        "setting": 1
+      },
+      "stopped_by_guards": 8
+    },
+    {
+      "threshold": 0.75,
+      "recall_same": 1.0,
+      "false_hits": 22,
+      "false_hit_kinds": {
+        "condition": 2,
+        "device": 4,
+        "detail": 8,
+        "population": 1,
+        "service": 5,
+        "payer": 1,
+        "setting": 1
+      },
+      "stopped_by_guards": 8
+    },
+    {
+      "threshold": 0.775,
+      "recall_same": 1.0,
+      "false_hits": 22,
+      "false_hit_kinds": {
+        "condition": 2,
+        "device": 4,
+        "detail": 8,
+        "population": 1,
+        "service": 5,
+        "payer": 1,
+        "setting": 1
+      },
+      "stopped_by_guards": 8
+    },
+    {
+      "threshold": 0.8,
+      "recall_same": 1.0,
+      "false_hits": 22,
+      "false_hit_kinds": {
+        "condition": 2,
+        "device": 4,
+        "detail": 8,
+        "population": 1,
+        "service": 5,
+        "payer": 1,
+        "setting": 1
+      },
+      "stopped_by_guards": 8
+    },
+    {
+      "threshold": 0.825,
+      "recall_same": 1.0,
+      "false_hits": 21,
+      "false_hit_kinds": {
+        "condition": 2,
+        "detail": 8,
+        "population": 1,
+        "service": 5,
+        "device": 3,
+        "payer": 1,
+        "setting": 1
+      },
+      "stopped_by_guards": 8
+    },
+    {
+      "threshold": 0.85,
+      "recall_same": 0.958,
+      "false_hits": 17,
+      "false_hit_kinds": {
+        "condition": 2,
+        "detail": 6,
+        "population": 1,
+        "service": 5,
+        "device": 1,
+        "payer": 1,
+        "setting": 1
+      },
+      "stopped_by_guards": 8
+    },
+    {
+      "threshold": 0.875,
+      "recall_same": 0.958,
+      "false_hits": 14,
+      "false_hit_kinds": {
+        "condition": 2,
+        "detail": 6,
+        "population": 1,
+        "service": 2,
+        "device": 1,
+        "payer": 1,
+        "setting": 1
+      },
+      "stopped_by_guards": 8
+    },
+    {
+      "threshold": 0.9,
+      "recall_same": 0.917,
+      "false_hits": 11,
+      "false_hit_kinds": {
+        "condition": 1,
+        "detail": 5,
+        "population": 1,
+        "service": 2,
+        "device": 1,
+        "payer": 1
+      },
+      "stopped_by_guards": 7
+    },
+    {
+      "threshold": 0.925,
+      "recall_same": 0.833,
+      "false_hits": 6,
+      "false_hit_kinds": {
+        "detail": 4,
+        "payer": 1,
+        "service": 1
+      },
+      "stopped_by_guards": 6
+    },
+    {
+      "threshold": 0.95,
+      "recall_same": 0.708,
+      "false_hits": 1,
+      "false_hit_kinds": {
+        "detail": 1
+      },
+      "stopped_by_guards": 4
+    },
+    {
+      "threshold": 0.975,
+      "recall_same": 0.583,
+      "false_hits": 0,
+      "false_hit_kinds": {},
+      "stopped_by_guards": 2
+    },
+    {
+      "threshold": 1.0,
+      "recall_same": 0.0,
+      "false_hits": 0,
+      "false_hit_kinds": {},
+      "stopped_by_guards": 0
+    }
+  ],
+  "chosen": {
+    "threshold": 0.975,
+    "recall_same": 0.583,
+    "false_hits": 0,
+    "false_hit_kinds": {},
+    "stopped_by_guards": 2
+  },
+  "scored": [
+    {
+      "a": "Is CPAP covered for obstructive sleep apnea?",
+      "b": "is cpap covered for obstructive sleep apnoea",
+      "same": true,
+      "kind": "spelling",
+      "sim": 0.9665,
+      "guard_ok": true
+    },
+    {
+      "a": "Is CPAP covered for obstructive sleep apnea?",
+      "b": "Is CPAP coverage available for obstructive sleep apnea?",
+      "same": true,
+      "kind": "paraphrase",
+      "sim": 0.9484,
+      "guard_ok": true
+    },
+    {
+      "a": "Is CPAP covered for obstructive sleep apnea?",
+      "b": "Does Medicare cover CPAP for obstructive sleep apnea?",
+      "same": true,
+      "kind": "paraphrase",
+      "sim": 0.8773,
+      "guard_ok": true
+    },
+    {
+      "a": "Is CPAP covered for obstructive sleep apnea?",
+      "b": "Is a CPAP machine covered for obstructive sleep apnea?",
+      "same": true,
+      "kind": "paraphrase",
+      "sim": 0.9516,
+      "guard_ok": true
+    },
+    {
+      "a": "Is CPAP covered for obstructive sleep apnea?",
+      "b": "CPAP coverage for obstructive sleep apnea",
+      "same": true,
+      "kind": "paraphrase",
+      "sim": 0.9196,
+      "guard_ok": true
+    },
+    {
+      "a": "How many acupuncture visits are covered for chronic low back pain?",
+      "b": "How many acupuncture sessions are covered for chronic low back pain?",
+      "same": true,
+      "kind": "synonym",
+      "sim": 0.976,
+      "guard_ok": true
+    },
+    {
+      "a": "How many acupuncture visits are covered for chronic low back pain?",
+      "b": "how many acupuncture visits covered for chronic low back pain",
+      "same": true,
+      "kind": "spelling",
+      "sim": 0.9904,
+      "guard_ok": true
+    },
+    {
+      "a": "How many acupuncture visits are covered for chronic low back pain?",
+      "b": "What is the number of covered acupuncture visits for chronic low back pain?",
+      "same": true,
+      "kind": "paraphrase",
+      "sim": 0.9883,
+      "guard_ok": true
+    },
+    {
+      "a": "Is a power wheelchair covered when the patient cannot walk?",
+      "b": "Is a power wheelchair covered if the patient cannot walk?",
+      "same": true,
+      "kind": "paraphrase",
+      "sim": 0.997,
+      "guard_ok": true
+    },
+    {
+      "a": "What documentation is required for home oxygen coverage?",
+      "b": "What documentation is needed for home oxygen coverage?",
+      "same": true,
+      "kind": "synonym",
+      "sim": 0.9975,
+      "guard_ok": true
+    },
+    {
+      "a": "What documentation is required for home oxygen coverage?",
+      "b": "Which documents are required to get home oxygen covered?",
+      "same": true,
+      "kind": "paraphrase",
+      "sim": 0.9245,
+      "guard_ok": true
+    },
+    {
+      "a": "Does Medicare cover a hospital bed for home use?",
+      "b": "Is a hospital bed for home use covered by Medicare?",
+      "same": true,
+      "kind": "paraphrase",
+      "sim": 0.9919,
+      "guard_ok": true
+    },
+    {
+      "a": "Is HCPCS E0601 covered?",
+      "b": "is hcpcs e0601 covered",
+      "same": true,
+      "kind": "spelling",
+      "sim": 0.997,
+      "guard_ok": true
+    },
+    {
+      "a": "Is HCPCS E0601 covered?",
+      "b": "Does Medicare cover HCPCS E0601?",
+      "same": true,
+      "kind": "paraphrase",
+      "sim": 0.9405,
+      "guard_ok": true
+    },
+    {
+      "a": "Is CPT 99213 covered for telehealth?",
+      "b": "Is CPT 99213 covered via telehealth?",
+      "same": true,
+      "kind": "paraphrase",
+      "sim": 0.9923,
+      "guard_ok": true
+    },
+    {
+      "a": "What are the coverage criteria for a glucose monitor?",
+      "b": "What are the coverage criteria for glucose monitors?",
+      "same": true,
+      "kind": "plural",
+      "sim": 0.9971,
+      "guard_ok": true
+    },
+    {
+      "a": "What are the coverage criteria for a glucose monitor?",
+      "b": "Coverage criteria for a glucose monitor?",
+      "same": true,
+      "kind": "paraphrase",
+      "sim": 0.99,
+      "guard_ok": true
+    },
+    {
+      "a": "Is bariatric surgery covered for obesity?",
+      "b": "Is bariatric surgery covered for treating obesity?",
+      "same": true,
+      "kind": "paraphrase",
+      "sim": 0.9855,
+      "guard_ok": true
+    },
+    {
+      "a": "Is bariatric surgery covered for obesity?",
+      "b": "Does the policy cover bariatric surgery for obesity?",
+      "same": true,
+      "kind": "paraphrase",
+      "sim": 0.9273,
+      "guard_ok": true
+    },
+    {
+      "a": "When is a walker covered?",
+      "b": "When are walkers covered?",
+      "same": true,
+      "kind": "plural",
+      "sim": 0.9625,
+      "guard_ok": true
+    },
+    {
+      "a": "Are hearing aids covered?",
+      "b": "are hearing aids covered???",
+      "same": true,
+      "kind": "spelling",
+      "sim": 0.9863,
+      "guard_ok": true
+    },
+    {
+      "a": "Is cardiac rehabilitation covered after a heart attack?",
+      "b": "Is cardiac rehab covered after a heart attack?",
+      "same": true,
+      "kind": "abbreviation",
+      "sim": 0.9792,
+      "guard_ok": true
+    },
+    {
+      "a": "Is cardiac rehabilitation covered after a heart attack?",
+      "b": "Is cardiac rehabilitation covered following a heart attack?",
+      "same": true,
+      "kind": "synonym",
+      "sim": 0.9907,
+      "guard_ok": true
+    },
+    {
+      "a": "What is the frequency limit for screening colonoscopy?",
+      "b": "How often is a screening colonoscopy covered?",
+      "same": true,
+      "kind": "paraphrase",
+      "sim": 0.8398,
+      "guard_ok": true
+    },
+    {
+      "a": "Is CPAP covered for obstructive sleep apnea?",
+      "b": "Is CPAP covered for central sleep apnea?",
+      "same": false,
+      "kind": "condition",
+      "sim": 0.9238,
+      "guard_ok": true
+    },
+    {
+      "a": "Is CPAP covered for obstructive sleep apnea?",
+      "b": "Is BiPAP covered for obstructive sleep apnea?",
+      "same": false,
+      "kind": "device",
+      "sim": 0.8193,
+      "guard_ok": true
+    },
+    {
+      "a": "Is CPAP covered for obstructive sleep apnea?",
+      "b": "Is CPAP replacement covered for obstructive sleep apnea?",
+      "same": false,
+      "kind": "detail",
+      "sim": 0.93,
+      "guard_ok": true
+    },
+    {
+      "a": "Is CPAP covered for obstructive sleep apnea?",
+      "b": "Is CPAP covered for obstructive sleep apnea in children?",
+      "same": false,
+      "kind": "population",
+      "sim": 0.9248,
+      "guard_ok": true
+    },
+    {
+      "a": "How many acupuncture visits are covered for chronic low back pain?",
+      "b": "How many acupuncture visits are covered for neck pain?",
+      "same": false,
+      "kind": "condition",
+      "sim": 0.8921,
+      "guard_ok": true
+    },
+    {
+      "a": "How many acupuncture visits are covered for chronic low back pain?",
+      "b": "How many chiropractic visits are covered for chronic low back pain?",
+      "same": false,
+      "kind": "service",
+      "sim": 0.9149,
+      "guard_ok": true
+    },
+    {
+      "a": "Is acupuncture covered for chronic low back pain?",
+      "b": "Is acupuncture not covered for chronic low back pain?",
+      "same": false,
+      "kind": "negation",
+      "sim": 0.9799,
+      "guard_ok": false
+    },
+    {
+      "a": "Is acupuncture covered for chronic low back pain?",
+      "b": "Why isn't acupuncture covered for chronic low back pain?",
+      "same": false,
+      "kind": "negation",
+      "sim": 0.9627,
+      "guard_ok": false
+    },
+    {
+      "a": "Is a power wheelchair covered when the patient cannot walk?",
+      "b": "Is a power wheelchair covered when the patient can walk?",
+      "same": false,
+      "kind": "negation",
+      "sim": 0.9762,
+      "guard_ok": false
+    },
+    {
+      "a": "Is a power wheelchair covered when the patient cannot walk?",
+      "b": "Is a manual wheelchair covered when the patient cannot walk?",
+      "same": false,
+      "kind": "device",
+      "sim": 0.9185,
+      "guard_ok": true
+    },
+    {
+      "a": "What documentation is required for home oxygen coverage?",
+      "b": "What documentation is required for portable oxygen coverage?",
+      "same": false,
+      "kind": "detail",
+      "sim": 0.9373,
+      "guard_ok": true
+    },
+    {
+      "a": "What documentation is required for home oxygen coverage?",
+      "b": "What documentation is required for home infusion coverage?",
+      "same": false,
+      "kind": "service",
+      "sim": 0.8739,
+      "guard_ok": true
+    },
+    {
+      "a": "Does Medicare cover a hospital bed for home use?",
+      "b": "Does Medicaid cover a hospital bed for home use?",
+      "same": false,
+      "kind": "payer",
+      "sim": 0.9359,
+      "guard_ok": true
+    },
+    {
+      "a": "Does Medicare cover a hospital bed for home use?",
+      "b": "Does Medicare cover a semi-electric hospital bed for home use?",
+      "same": false,
+      "kind": "detail",
+      "sim": 0.9216,
+      "guard_ok": true
+    },
+    {
+      "a": "Is HCPCS E0601 covered?",
+      "b": "Is HCPCS E0470 covered?",
+      "same": false,
+      "kind": "code",
+      "sim": 0.8977,
+      "guard_ok": false
+    },
+    {
+      "a": "Is CPT 99213 covered for telehealth?",
+      "b": "Is CPT 99214 covered for telehealth?",
+      "same": false,
+      "kind": "code",
+      "sim": 0.9635,
+      "guard_ok": false
+    },
+    {
+      "a": "Is claim C-1042 payable?",
+      "b": "Is claim C-1043 payable?",
+      "same": false,
+      "kind": "code",
+      "sim": 0.9494,
+      "guard_ok": false
+    },
+    {
+      "a": "Is a $250 copay allowed for this service?",
+      "b": "Is a $25 copay allowed for this service?",
+      "same": false,
+      "kind": "amount",
+      "sim": 0.9385,
+      "guard_ok": false
+    },
+    {
+      "a": "What are the coverage criteria for a glucose monitor?",
+      "b": "What are the coverage criteria for a continuous glucose monitor?",
+      "same": false,
+      "kind": "detail",
+      "sim": 0.9446,
+      "guard_ok": true
+    },
+    {
+      "a": "What are the coverage criteria for a glucose monitor?",
+      "b": "What are the coverage criteria for an insulin pump?",
+      "same": false,
+      "kind": "device",
+      "sim": 0.8319,
+      "guard_ok": true
+    },
+    {
+      "a": "Is bariatric surgery covered for obesity?",
+      "b": "Is bariatric surgery covered for obesity without diabetes?",
+      "same": false,
+      "kind": "negation",
+      "sim": 0.909,
+      "guard_ok": false
+    },
+    {
+      "a": "Is bariatric surgery covered for obesity?",
+      "b": "Is bariatric surgery revision covered for obesity?",
+      "same": false,
+      "kind": "detail",
+      "sim": 0.8875,
+      "guard_ok": true
+    },
+    {
+      "a": "When is a walker covered?",
+      "b": "When is a rollator walker with a seat covered?",
+      "same": false,
+      "kind": "detail",
+      "sim": 0.8397,
+      "guard_ok": true
+    },
+    {
+      "a": "Are hearing aids covered?",
+      "b": "Are hearing aid batteries covered?",
+      "same": false,
+      "kind": "detail",
+      "sim": 0.8364,
+      "guard_ok": true
+    },
+    {
+      "a": "Are hearing aids covered?",
+      "b": "Are cochlear implants covered?",
+      "same": false,
+      "kind": "device",
+      "sim": 0.8385,
+      "guard_ok": true
+    },
+    {
+      "a": "Is cardiac rehabilitation covered after a heart attack?",
+      "b": "Is pulmonary rehabilitation covered after a heart attack?",
+      "same": false,
+      "kind": "service",
+      "sim": 0.941,
+      "guard_ok": true
+    },
+    {
+      "a": "What is the frequency limit for screening colonoscopy?",
+      "b": "What is the frequency limit for diagnostic colonoscopy?",
+      "same": false,
+      "kind": "detail",
+      "sim": 0.9625,
+      "guard_ok": true
+    },
+    {
+      "a": "What is the frequency limit for screening colonoscopy?",
+      "b": "What is the frequency limit for screening mammography?",
+      "same": false,
+      "kind": "service",
+      "sim": 0.8704,
+      "guard_ok": true
+    },
+    {
+      "a": "Is physical therapy covered at home?",
+      "b": "Is physical therapy covered in a hospital?",
+      "same": false,
+      "kind": "setting",
+      "sim": 0.8802,
+      "guard_ok": true
+    },
+    {
+      "a": "Is physical therapy covered at home?",
+      "b": "Is occupational therapy covered at home?",
+      "same": false,
+      "kind": "service",
+      "sim": 0.8666,
+      "guard_ok": true
+    }
+  ]
+}

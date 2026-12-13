@@ -1,0 +1,54 @@
+{"a": "Is CPAP covered for obstructive sleep apnea?", "b": "is cpap covered for obstructive sleep apnoea", "same": true, "kind": "spelling"}
+{"a": "Is CPAP covered for obstructive sleep apnea?", "b": "Is CPAP coverage available for obstructive sleep apnea?", "same": true, "kind": "paraphrase"}
+{"a": "Is CPAP covered for obstructive sleep apnea?", "b": "Does Medicare cover CPAP for obstructive sleep apnea?", "same": true, "kind": "paraphrase"}
+{"a": "Is CPAP covered for obstructive sleep apnea?", "b": "Is a CPAP machine covered for obstructive sleep apnea?", "same": true, "kind": "paraphrase"}
+{"a": "Is CPAP covered for obstructive sleep apnea?", "b": "CPAP coverage for obstructive sleep apnea", "same": true, "kind": "paraphrase"}
+{"a": "How many acupuncture visits are covered for chronic low back pain?", "b": "How many acupuncture sessions are covered for chronic low back pain?", "same": true, "kind": "synonym"}
+{"a": "How many acupuncture visits are covered for chronic low back pain?", "b": "how many acupuncture visits covered for chronic low back pain", "same": true, "kind": "spelling"}
+{"a": "How many acupuncture visits are covered for chronic low back pain?", "b": "What is the number of covered acupuncture visits for chronic low back pain?", "same": true, "kind": "paraphrase"}
+{"a": "Is a power wheelchair covered when the patient cannot walk?", "b": "Is a power wheelchair covered if the patient cannot walk?", "same": true, "kind": "paraphrase"}
+{"a": "What documentation is required for home oxygen coverage?", "b": "What documentation is needed for home oxygen coverage?", "same": true, "kind": "synonym"}
+{"a": "What documentation is required for home oxygen coverage?", "b": "Which documents are required to get home oxygen covered?", "same": true, "kind": "paraphrase"}
+{"a": "Does Medicare cover a hospital bed for home use?", "b": "Is a hospital bed for home use covered by Medicare?", "same": true, "kind": "paraphrase"}
+{"a": "Is HCPCS E0601 covered?", "b": "is hcpcs e0601 covered", "same": true, "kind": "spelling"}
+{"a": "Is HCPCS E0601 covered?", "b": "Does Medicare cover HCPCS E0601?", "same": true, "kind": "paraphrase"}
+{"a": "Is CPT 99213 covered for telehealth?", "b": "Is CPT 99213 covered via telehealth?", "same": true, "kind": "paraphrase"}
+{"a": "What are the coverage criteria for a glucose monitor?", "b": "What are the coverage criteria for glucose monitors?", "same": true, "kind": "plural"}
+{"a": "What are the coverage criteria for a glucose monitor?", "b": "Coverage criteria for a glucose monitor?", "same": true, "kind": "paraphrase"}
+{"a": "Is bariatric surgery covered for obesity?", "b": "Is bariatric surgery covered for treating obesity?", "same": true, "kind": "paraphrase"}
+{"a": "Is bariatric surgery covered for obesity?", "b": "Does the policy cover bariatric surgery for obesity?", "same": true, "kind": "paraphrase"}
+{"a": "When is a walker covered?", "b": "When are walkers covered?", "same": true, "kind": "plural"}
+{"a": "Are hearing aids covered?", "b": "are hearing aids covered???", "same": true, "kind": "spelling"}
+{"a": "Is cardiac rehabilitation covered after a heart attack?", "b": "Is cardiac rehab covered after a heart attack?", "same": true, "kind": "abbreviation"}
+{"a": "Is cardiac rehabilitation covered after a heart attack?", "b": "Is cardiac rehabilitation covered following a heart attack?", "same": true, "kind": "synonym"}
+{"a": "What is the frequency limit for screening colonoscopy?", "b": "How often is a screening colonoscopy covered?", "same": true, "kind": "paraphrase"}
+{"a": "Is CPAP covered for obstructive sleep apnea?", "b": "Is CPAP covered for central sleep apnea?", "same": false, "kind": "condition"}
+{"a": "Is CPAP covered for obstructive sleep apnea?", "b": "Is BiPAP covered for obstructive sleep apnea?", "same": false, "kind": "device"}
+{"a": "Is CPAP covered for obstructive sleep apnea?", "b": "Is CPAP replacement covered for obstructive sleep apnea?", "same": false, "kind": "detail"}
+{"a": "Is CPAP covered for obstructive sleep apnea?", "b": "Is CPAP covered for obstructive sleep apnea in children?", "same": false, "kind": "population"}
+{"a": "How many acupuncture visits are covered for chronic low back pain?", "b": "How many acupuncture visits are covered for neck pain?", "same": false, "kind": "condition"}
+{"a": "How many acupuncture visits are covered for chronic low back pain?", "b": "How many chiropractic visits are covered for chronic low back pain?", "same": false, "kind": "service"}
+{"a": "Is acupuncture covered for chronic low back pain?", "b": "Is acupuncture not covered for chronic low back pain?", "same": false, "kind": "negation"}
+{"a": "Is acupuncture covered for chronic low back pain?", "b": "Why isn't acupuncture covered for chronic low back pain?", "same": false, "kind": "negation"}
+{"a": "Is a power wheelchair covered when the patient cannot walk?", "b": "Is a power wheelchair covered when the patient can walk?", "same": false, "kind": "negation"}
+{"a": "Is a power wheelchair covered when the patient cannot walk?", "b": "Is a manual wheelchair covered when the patient cannot walk?", "same": false, "kind": "device"}
+{"a": "What documentation is required for home oxygen coverage?", "b": "What documentation is required for portable oxygen coverage?", "same": false, "kind": "detail"}
+{"a": "What documentation is required for home oxygen coverage?", "b": "What documentation is required for home infusion coverage?", "same": false, "kind": "service"}
+{"a": "Does Medicare cover a hospital bed for home use?", "b": "Does Medicaid cover a hospital bed for home use?", "same": false, "kind": "payer"}
+{"a": "Does Medicare cover a hospital bed for home use?", "b": "Does Medicare cover a semi-electric hospital bed for home use?", "same": false, "kind": "detail"}
+{"a": "Is HCPCS E0601 covered?", "b": "Is HCPCS E0470 covered?", "same": false, "kind": "code"}
+{"a": "Is CPT 99213 covered for telehealth?", "b": "Is CPT 99214 covered for telehealth?", "same": false, "kind": "code"}
+{"a": "Is claim C-1042 payable?", "b": "Is claim C-1043 payable?", "same": false, "kind": "code"}
+{"a": "Is a $250 copay allowed for this service?", "b": "Is a $25 copay allowed for this service?", "same": false, "kind": "amount"}
+{"a": "What are the coverage criteria for a glucose monitor?", "b": "What are the coverage criteria for a continuous glucose monitor?", "same": false, "kind": "detail"}
+{"a": "What are the coverage criteria for a glucose monitor?", "b": "What are the coverage criteria for an insulin pump?", "same": false, "kind": "device"}
+{"a": "Is bariatric surgery covered for obesity?", "b": "Is bariatric surgery covered for obesity without diabetes?", "same": false, "kind": "negation"}
+{"a": "Is bariatric surgery covered for obesity?", "b": "Is bariatric surgery revision covered for obesity?", "same": false, "kind": "detail"}
+{"a": "When is a walker covered?", "b": "When is a rollator walker with a seat covered?", "same": false, "kind": "detail"}
+{"a": "Are hearing aids covered?", "b": "Are hearing aid batteries covered?", "same": false, "kind": "detail"}
+{"a": "Are hearing aids covered?", "b": "Are cochlear implants covered?", "same": false, "kind": "device"}
+{"a": "Is cardiac rehabilitation covered after a heart attack?", "b": "Is pulmonary rehabilitation covered after a heart attack?", "same": false, "kind": "service"}
+{"a": "What is the frequency limit for screening colonoscopy?", "b": "What is the frequency limit for diagnostic colonoscopy?", "same": false, "kind": "detail"}
+{"a": "What is the frequency limit for screening colonoscopy?", "b": "What is the frequency limit for screening mammography?", "same": false, "kind": "service"}
+{"a": "Is physical therapy covered at home?", "b": "Is physical therapy covered in a hospital?", "same": false, "kind": "setting"}
+{"a": "Is physical therapy covered at home?", "b": "Is occupational therapy covered at home?", "same": false, "kind": "service"}

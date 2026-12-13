@@ -24,7 +24,7 @@ routing:
 
 cache:
   exact: {enabled: true, ttl_s: 3600, max_entries: 50000}
-  semantic: {enabled: true, threshold: 0.92, embedder: hashing}
+  semantic: {enabled: true, threshold: 0.90, embedder: hashing}
 
 apps:
   - name: loadtest

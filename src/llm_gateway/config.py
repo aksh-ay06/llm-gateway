@@ -120,11 +120,12 @@ class ExactCacheConfig(_Strict):
 
 class SemanticCacheConfig(_Strict):
     enabled: bool = True
-    threshold: float = Field(0.92, gt=0, le=1)
+    # 0.90 for the hashing embedder, 0.975 for bge-small: see evals/calibrate_semantic.py.
+    threshold: float = Field(0.90, gt=0, le=1)
     ttl_s: float = Field(3600.0, gt=0)
     max_entries_per_scope: int = Field(5_000, ge=1)
     embedder: Literal["hashing", "sentence-transformers"] = "hashing"
-    embedder_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    embedder_model: str = "BAAI/bge-small-en-v1.5"
     dims: int = Field(1024, ge=64, le=65536)
 
 

@@ -196,6 +196,10 @@ class ServerConfig(_Strict):
     log_path: str | None = "logs/requests.jsonl"
     # Bodies over this size are refused with 413 before any parsing.
     max_body_bytes: int = Field(32 * 1024 * 1024, ge=1024)
+    # Concurrent connections to each upstream. A request beyond this waits for a free connection.
+    upstream_max_connections: int = Field(100, ge=1, le=10_000)
+    # HTTP client for upstream calls: aiohttp's pool, or httpx's own (see upstreams/transport.py).
+    upstream_http: Literal["aiohttp", "httpx"] = "aiohttp"
     otlp_endpoint: str | None = None
     service_name: str = "llm-gateway"
     # Keys that may read /admin and /dashboard. Unset means those pages are open (local use only).

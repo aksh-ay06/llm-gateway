@@ -408,7 +408,8 @@ def cutting_transport(mocks, exc):
 @pytest.mark.parametrize("exc", [httpx.RemoteProtocolError("peer closed connection"), ConnectionResetError("reset")])
 async def test_stream_cut_midway(mocks, exc):
     env = Env(mocks)
-    env.gw.http._transport = cutting_transport(mocks, exc)
+    for c in env.gw.clients.values():
+        c._transport = cutting_transport(mocks, exc)
     r = await env.post(body(stream=True))
     acc, events = parse_stream(r.content)
     assert events[-1] == "error" and "message_stop" not in events
@@ -418,7 +419,8 @@ async def test_stream_cut_midway(mocks, exc):
     assert env.gw.router.breakers["primary"].failures == 1
     assert any(e == "content_block_delta" for e in events)  # the client did get the start
     # A broken answer is never cached.
-    env.gw.http._transport = MultiTransport(mocks)
+    for c in env.gw.clients.values():
+        c._transport = MultiTransport(mocks)
     assert (await env.post(body())).headers["x-gateway-cache"] == "miss"
 
 

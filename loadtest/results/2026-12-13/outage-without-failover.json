@@ -1,0 +1,164 @@
+{
+  "scenario": "outage-without-failover",
+  "about": "The same outage with the secondary upstream disabled: what failover is worth.",
+  "seconds": 60,
+  "users": 150,
+  "offered_req_per_s": 150,
+  "steady_state": {
+    "requests": 7846,
+    "req_per_s": 146.8,
+    "error_rate": 0.0859,
+    "errors_by_status": {
+      "503": 58,
+      "529": 616
+    },
+    "cache_hit_rate": 0.8656,
+    "exact_hits": 4485,
+    "semantic_hits": 1723,
+    "latency_ms_all": {
+      "p50": 37.2,
+      "p95": 964.4,
+      "p99": 1221.3
+    },
+    "latency_ms_misses": {
+      "p50": 873.2,
+      "p95": 1242.6
+    },
+    "latency_ms_hits": {
+      "p50": 30.1,
+      "p95": 267.2
+    },
+    "answered_by_secondary": 0,
+    "retried_or_failed_over": 0
+  },
+  "whole_run": {
+    "requests": 8604,
+    "req_per_s": 147.2,
+    "error_rate": 0.0783,
+    "errors_by_status": {
+      "503": 58,
+      "529": 616
+    },
+    "cache_hit_rate": 0.8358,
+    "exact_hits": 4807,
+    "semantic_hits": 1821,
+    "latency_ms_all": {
+      "p50": 41.5,
+      "p95": 1065.5,
+      "p99": 1272.3
+    },
+    "latency_ms_misses": {
+      "p50": 899.2,
+      "p95": 1287.5
+    },
+    "latency_ms_hits": {
+      "p50": 31.3,
+      "p95": 293.3
+    },
+    "answered_by_secondary": 0,
+    "retried_or_failed_over": 0
+  },
+  "gateway": {
+    "requests": 8604,
+    "cache_hit_rate": 0.7703,
+    "cost_usd": 0.424448,
+    "saved_usd": 2.000578,
+    "latency_ms_upstream": {
+      "p50": 828.0,
+      "p95": 1188.0,
+      "p99": 1235.0,
+      "n": 1302
+    },
+    "by_upstream": [
+      {
+        "upstream": "mock-primary",
+        "requests": 1302,
+        "failovers": 0
+      }
+    ],
+    "circuits": {
+      "mock-primary": {
+        "times_opened": 6
+      }
+    }
+  },
+  "phases": {
+    "before_outage": {
+      "requests": 1606,
+      "req_per_s": 146.1,
+      "error_rate": 0.0,
+      "errors_by_status": {},
+      "cache_hit_rate": 0.7428,
+      "exact_hits": 881,
+      "semantic_hits": 312,
+      "latency_ms_all": {
+        "p50": 88.7,
+        "p95": 1137.1,
+        "p99": 1272.4
+      },
+      "latency_ms_misses": {
+        "p50": 894.1,
+        "p95": 1262.7
+      },
+      "latency_ms_hits": {
+        "p50": 55.0,
+        "p95": 434.2
+      },
+      "answered_by_secondary": 0,
+      "retried_or_failed_over": 0
+    },
+    "during_outage": {
+      "requests": 2739,
+      "req_per_s": 152.2,
+      "error_rate": 0.203,
+      "errors_by_status": {
+        "503": 58,
+        "529": 498
+      },
+      "cache_hit_rate": 0.9858,
+      "exact_hits": 1584,
+      "semantic_hits": 568,
+      "latency_ms_all": {
+        "p50": 26.4,
+        "p95": 254.9,
+        "p99": 703.4
+      },
+      "latency_ms_misses": {
+        "p50": 907.3,
+        "p95": 1216.7
+      },
+      "latency_ms_hits": {
+        "p50": 26.1,
+        "p95": 225.5
+      },
+      "answered_by_secondary": 0,
+      "retried_or_failed_over": 0
+    },
+    "after_outage": {
+      "requests": 3502,
+      "req_per_s": 143.2,
+      "error_rate": 0.0337,
+      "errors_by_status": {
+        "529": 118
+      },
+      "cache_hit_rate": 0.846,
+      "exact_hits": 2020,
+      "semantic_hits": 843,
+      "latency_ms_all": {
+        "p50": 37.7,
+        "p95": 977.1,
+        "p99": 1223.5
+      },
+      "latency_ms_misses": {
+        "p50": 856.1,
+        "p95": 1230.2
+      },
+      "latency_ms_hits": {
+        "p50": 29.8,
+        "p95": 266.9
+      },
+      "answered_by_secondary": 0,
+      "retried_or_failed_over": 0
+    }
+  }
+}

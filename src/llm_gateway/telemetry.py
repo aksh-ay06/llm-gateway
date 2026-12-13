@@ -180,6 +180,12 @@ class _GatewayCollector:
         for name, b in self.gw.router.breakers.items():
             circuit.add_metric([name], CIRCUIT_VALUE[b.state])
         yield circuit
+        inflight = GaugeMetricFamily("gateway_upstream_in_flight", "Requests open to each upstream", labels=["upstream"])
+        for name, c in self.gw.clients.items():
+            n = getattr(c._transport, "in_flight", None)
+            if n is not None:
+                inflight.add_metric([name], n)
+        yield inflight
         used = GaugeMetricFamily("gateway_budget_used", "Today's usage per app (UTC day)", labels=["app", "unit"])
         limit = GaugeMetricFamily("gateway_budget_limit", "Daily budget per app", labels=["app", "unit"])
         for a in self.gw.cfg.apps:

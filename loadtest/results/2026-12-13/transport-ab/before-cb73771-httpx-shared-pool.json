@@ -1,0 +1,82 @@
+{
+  "scenario": "baseline",
+  "about": "Both upstreams healthy.",
+  "seconds": 40,
+  "users": 150,
+  "offered_req_per_s": 150,
+  "steady_state": {
+    "requests": 2739,
+    "req_per_s": 80.2,
+    "error_rate": 0.0,
+    "errors_by_status": {},
+    "cache_hit_rate": 0.6999,
+    "exact_hits": 1458,
+    "semantic_hits": 459,
+    "latency_ms_all": {
+      "p50": 418.1,
+      "p95": 5837.3,
+      "p99": 6870.5
+    },
+    "latency_ms_misses": {
+      "p50": 3239.2,
+      "p95": 6703.6
+    },
+    "latency_ms_hits": {
+      "p50": 301.5,
+      "p95": 2916.5
+    },
+    "answered_by_secondary": 0,
+    "retried_or_failed_over": 0
+  },
+  "whole_run": {
+    "requests": 3003,
+    "req_per_s": 76.7,
+    "error_rate": 0.0,
+    "errors_by_status": {},
+    "cache_hit_rate": 0.6856,
+    "exact_hits": 1571,
+    "semantic_hits": 488,
+    "latency_ms_all": {
+      "p50": 437.8,
+      "p95": 5753.2,
+      "p99": 6837.9
+    },
+    "latency_ms_misses": {
+      "p50": 2958.5,
+      "p95": 6630.6
+    },
+    "latency_ms_hits": {
+      "p50": 298.4,
+      "p95": 2910.8
+    },
+    "answered_by_secondary": 0,
+    "retried_or_failed_over": 0
+  },
+  "gateway": {
+    "requests": 3003,
+    "cache_hit_rate": 0.6856,
+    "cost_usd": 0.306804,
+    "saved_usd": 0.617828,
+    "latency_ms_upstream": {
+      "p50": 2601.5,
+      "p95": 6250.0,
+      "p99": 6837.12,
+      "n": 944
+    },
+    "by_upstream": [
+      {
+        "upstream": "mock-primary",
+        "requests": 944,
+        "failovers": 0
+      }
+    ],
+    "circuits": {
+      "mock-primary": {
+        "times_opened": 0
+      },
+      "mock-secondary": {
+        "times_opened": 0
+      }
+    }
+  }
+}

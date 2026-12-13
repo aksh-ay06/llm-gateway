@@ -46,6 +46,7 @@ from .telemetry import Telemetry
 from .upstreams.anthropic import AnthropicUpstream
 from .upstreams.base import Upstream, UpstreamError
 from .upstreams.openai_compat import OpenAICompatUpstream
+from .upstreams.transport import upstream_client
 
 log = logging.getLogger("llm_gateway")
 
@@ -106,10 +107,12 @@ class Gateway:
         self.cfg = cfg
         self.clock = clock
         self.monotonic = monotonic
-        limits = httpx.Limits(max_connections=1000, max_keepalive_connections=200)
-        self.http = httpx.AsyncClient(transport=transport, limits=limits)
+        # One client per upstream, with its own bounded queue (see upstreams/transport.py for why
+        # the queue is ours and not httpcore's).
+        self.clients = {u.name: upstream_client(cfg.server.upstream_max_connections, transport,
+                                             cfg.server.upstream_http) for u in cfg.upstreams}
         self.upstreams: list[Upstream] = [
-            (OpenAICompatUpstream if u.kind == "openai_compat" else AnthropicUpstream)(u, self.http)
+            (OpenAICompatUpstream if u.kind == "openai_compat" else AnthropicUpstream)(u, self.clients[u.name])
             for u in cfg.upstreams
         ]
         self.router = Router(self.upstreams, cfg.routing)
@@ -140,7 +143,8 @@ class Gateway:
 
     async def stop(self) -> None:
         await self.ledger.close()
-        await self.http.aclose()
+        for c in self.clients.values():
+            await c.aclose()
         self.telemetry.shutdown()
 
     # --- auth ----------------------------------------------------------------------------------
@@ -418,7 +422,8 @@ class Gateway:
             "upstreams": {u.name: {"kind": u.cfg.kind, "state": self.router.breakers[u.name].state,
                                    "failures": self.router.breakers[u.name].failures,
                                    "times_opened": self.router.breakers[u.name].times_opened,
-                                   "retry_in_s": round(self.router.breakers[u.name].retry_in(), 1)}
+                                   "retry_in_s": round(self.router.breakers[u.name].retry_in(), 1),
+                                   "in_flight": getattr(self.clients[u.name]._transport, "in_flight", None)}
                           for u in self.router.upstreams},
             "budgets": {a.name: self.budgets.snapshot(a.name) for a in self.cfg.apps},
             "cache": {"exact_entries": len(self.exact), "exact_evictions": self.exact.evictions,

@@ -30,6 +30,7 @@ from .sse import format_event
 class MockSettings:
     latency_ms: float = 0.0
     jitter_ms: float = 0.0
+    error_latency_ms: float = 20.0  # injected errors come back this fast (capped at latency_ms)
     p429: float = 0.0
     p529: float = 0.0
     p500: float = 0.0
@@ -125,19 +126,30 @@ def create_mock_app(settings: MockSettings | None = None) -> FastAPI:
         stats["requests"] += 1
         if s.require_key is not None and request.headers.get("x-api-key") != s.require_key:
             return error(401, "authentication_error", "invalid x-api-key")
-        if s.latency_ms or s.jitter_ms:
-            await asyncio.sleep(max(0.0, s.latency_ms + rng.uniform(-s.jitter_ms, s.jitter_ms)) / 1000)
+        # A real API rejects fast (429, 529) and answers slowly, so errors wait error_latency_ms
+        # and successes wait the full latency.
+        delay = max(0.0, s.latency_ms + rng.uniform(-s.jitter_ms, s.jitter_ms)) if (s.latency_ms or s.jitter_ms) else 0.0
+        err_delay = min(delay, s.error_latency_ms)
         if s.force_status:
+            if err_delay:
+                await asyncio.sleep(err_delay / 1000)
             etype = {429: "rate_limit_error", 529: "overloaded_error", 400: "invalid_request_error",
                      401: "authentication_error", 404: "not_found_error"}.get(s.force_status, "api_error")
             return error(s.force_status, etype, f"forced {s.force_status}")
         r = rng.random()
+        failure = None
         if r < s.p429:
-            return error(429, "rate_limit_error", "mock rate limit")
-        if r < s.p429 + s.p529:
-            return error(529, "overloaded_error", "mock overloaded")
-        if r < s.p429 + s.p529 + s.p500:
-            return error(500, "api_error", "mock internal error")
+            failure = (429, "rate_limit_error", "mock rate limit")
+        elif r < s.p429 + s.p529:
+            failure = (529, "overloaded_error", "mock overloaded")
+        elif r < s.p429 + s.p529 + s.p500:
+            failure = (500, "api_error", "mock internal error")
+        if failure:
+            if err_delay:
+                await asyncio.sleep(err_delay / 1000)
+            return error(*failure)
+        if delay:
+            await asyncio.sleep(delay / 1000)
         return None
 
     @app.post("/v1/messages")
@@ -240,12 +252,13 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Fake Anthropic API with failure injection")
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=9101)
-    for name in ("latency_ms", "jitter_ms", "p429", "p529", "p500"):
-        p.add_argument(f"--{name.replace('_', '-')}", dest=name, type=float, default=0.0)
+    for name in ("latency_ms", "jitter_ms", "error_latency_ms", "p429", "p529", "p500"):
+        p.add_argument(f"--{name.replace('_', '-')}", dest=name, type=float, default=20.0 if name == "error_latency_ms" else 0.0)
     p.add_argument("--retry-after-s", type=float, default=None)
     p.add_argument("--seed", type=int, default=None)
     a = p.parse_args()
-    settings = MockSettings(latency_ms=a.latency_ms, jitter_ms=a.jitter_ms, p429=a.p429, p529=a.p529,
+    settings = MockSettings(latency_ms=a.latency_ms, jitter_ms=a.jitter_ms, error_latency_ms=a.error_latency_ms,
+                            p429=a.p429, p529=a.p529,
                             p500=a.p500, retry_after_s=a.retry_after_s, seed=a.seed)
     uvicorn.run(create_mock_app(settings), host=a.host, port=a.port, log_level="warning")
 

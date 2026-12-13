@@ -318,3 +318,22 @@ async def test_openai_does_not_count_tokens():
     with pytest.raises(UpstreamError) as ei:
         await oai(create_mock_app()).count_tokens(BODY, {})
     assert ei.value.kind == "unsupported" and ei.value.failover
+
+
+async def test_mock_errors_return_fast_and_successes_wait():
+    import time
+
+    from llm_gateway.mock_upstream import MockSettings, create_mock_app
+
+    from .conftest import asgi_client
+
+    app = create_mock_app(MockSettings(latency_ms=300, error_latency_ms=10, force_status=529))
+    c = asgi_client(app)
+    body = {"model": "m", "max_tokens": 5, "messages": [{"role": "user", "content": "x"}]}
+    t = time.perf_counter()
+    assert (await c.post("http://m/v1/messages", json=body)).status_code == 529
+    assert time.perf_counter() - t < 0.2
+    app.state.settings.force_status = None
+    t = time.perf_counter()
+    assert (await c.post("http://m/v1/messages", json=body)).status_code == 200
+    assert time.perf_counter() - t >= 0.29

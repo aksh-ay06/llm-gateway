@@ -1,0 +1,33 @@
+# Load-test config: two mock upstreams (see llm_gateway.mock_upstream). The primary injects
+# 429, 529 and 500 errors; the secondary is healthy. No real API is called and nothing is billed.
+
+server:
+  ledger_path: ${GATEWAY_LEDGER:-data/loadtest.sqlite}
+  log_path: null
+
+upstreams:
+  - name: mock-primary
+    kind: anthropic
+    base_url: ${MOCK_PRIMARY_URL:-http://127.0.0.1:9101}
+    auth: {type: none}
+  - name: mock-secondary
+    kind: anthropic
+    base_url: ${MOCK_SECONDARY_URL:-http://127.0.0.1:9102}
+    auth: {type: none}
+
+routing:
+  attempts_per_upstream: 1
+  backoff_base_s: 0.05
+  backoff_max_s: 0.5
+  max_retry_after_s: 1
+  breaker: {failure_threshold: 20, cooldown_s: 5}
+
+cache:
+  exact: {enabled: true, ttl_s: 3600, max_entries: 50000}
+  semantic: {enabled: true, threshold: 0.92, embedder: hashing}
+
+apps:
+  - name: loadtest
+    key_env: GATEWAY_KEY_LOADTEST
+    requests_per_minute: 1000000
+    cache: {exact: true, semantic: true}

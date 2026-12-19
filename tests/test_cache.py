@@ -25,7 +25,6 @@ BODY = {"model": "claude-opus-5-5", "max_tokens": 100, "messages": [{"role": "us
 MSG = {"type": "message", "stop_reason": "end_turn", "content": [{"type": "text", "text": "yes"}]}
 
 
-# --- keys --------------------------------------------------------------------------------------
 
 def test_exact_key_ignores_stream_metadata_and_key_order():
     a = exact_key("app", BODY, {})
@@ -58,7 +57,6 @@ def test_semantic_scope_ignores_question_and_max_tokens_but_not_system():
     assert semantic_scope("app", BODY, {}) != semantic_scope("app", {**BODY, "output_config": {"format": {}}}, {})
 
 
-# --- cacheability ------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("stop, ok", [("end_turn", True), ("stop_sequence", True), ("tool_use", True),
                                       ("max_tokens", False), ("refusal", False), ("pause_turn", False), (None, False)])
@@ -100,7 +98,6 @@ def test_semantic_query_text(body, expected):
     assert semantic_query_text(body) == expected
 
 
-# --- exact cache -------------------------------------------------------------------------------
 
 def test_exact_hit_miss_and_ttl():
     clock = Clock()
@@ -132,7 +129,6 @@ def test_exact_returns_copies():
     assert c.get("a").message["content"][0]["text"] == "x"
 
 
-# --- embedder ----------------------------------------------------------------------------------
 
 def test_hashing_embedder_is_deterministic_and_normalised():
     e = HashingEmbedder(256)
@@ -155,7 +151,6 @@ def test_paraphrase_scores_higher_than_unrelated():
     assert float(q @ para) > 0.7 and float(q @ unrelated) < 0.3
 
 
-# --- semantic cache ----------------------------------------------------------------------------
 
 @pytest.fixture
 def sem():
@@ -206,7 +201,7 @@ def test_guard_falls_through_to_next_best_candidate(sem):
 
 def test_threshold_one_needs_identical_vector(sem):
     sem.add("s", "Is CPAP covered?", MSG, 0)
-    assert sem.lookup("s", "is cpap covered", threshold=1.0 - 1e-6) is not None  # same tokens
+    assert sem.lookup("s", "is cpap covered", threshold=1.0 - 1e-6) is not None
     assert sem.lookup("s", "Is CPAP coverage available?", threshold=1.0 - 1e-6) is None
 
 
@@ -227,7 +222,6 @@ def test_semantic_eviction_and_growth():
     for i in range(100):
         c.add("s", f"question number {i} about topic t{i}", {"i": i}, 0)
     assert len(c) <= 40 and c.evictions >= 60
-    # The newest survive and still match against the right vector after the shifts.
     hit = c.lookup("s", "question number 99 about topic t99", threshold=0.99)
     assert hit and hit.message == {"i": 99}
     assert c.lookup("s", "question number 0 about topic t0", threshold=0.99) is None

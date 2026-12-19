@@ -31,7 +31,6 @@ async def drain(handle):
     return acc.result()
 
 
-# --- classification ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize(
     "status, retryable, failover",
@@ -76,7 +75,6 @@ def test_parse_retry_after_http_date():
     assert parse_retry_after({"retry-after": formatdate(now - 10, usegmt=True)}, now=now) == 0.0
 
 
-# --- Anthropic adapter -------------------------------------------------------------------------
 
 async def test_anthropic_create_passes_body_and_headers_through():
     app = create_mock_app()
@@ -85,11 +83,11 @@ async def test_anthropic_create_passes_body_and_headers_through():
     res = await up.create(body, {"anthropic-beta": "b1,b2", "x-api-key": "client-key", "anthropic-version": "2026-10-21"})
     assert res.message["type"] == "message"
     sent = app.state.bodies[-1]
-    assert sent["body"]["some_future_field"] == {"x": 1}  # unknown fields survive
+    assert sent["body"]["some_future_field"] == {"x": 1}
     assert "stream" not in sent["body"]
     assert sent["headers"]["anthropic-beta"] == "b1,b2"
     assert sent["headers"]["anthropic-version"] == "2026-10-21"
-    assert "x-api-key" not in sent["headers"]  # the app's gateway key never reaches the provider
+    assert "x-api-key" not in sent["headers"]
     assert res.headers.get("request-id", "").startswith("req_mock_")
 
 
@@ -213,7 +211,6 @@ def test_ineligible_for_unserved_model():
     assert "does not serve" in up.ineligible_reason({"messages": []})
 
 
-# --- OpenAI-compatible adapter -----------------------------------------------------------------
 
 def oai(app):
     cfg = UpstreamConfig(name="local", kind="openai_compat", base_url="http://local",

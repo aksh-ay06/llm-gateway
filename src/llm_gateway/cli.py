@@ -66,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
             from .prompts import PromptRegistry
 
             PromptRegistry(cfg.prompts_dir, cfg.prompts)
-        except Exception as e:  # GatewayError
+        except Exception as e:
             print(f"prompt error: {e}", file=sys.stderr)
             return 2
         print(f"ok: {len(cfg.upstreams)} upstreams, {len(cfg.apps)} apps, {len(cfg.prompts)} prompt policies")

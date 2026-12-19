@@ -33,7 +33,6 @@ ROOT = Path(__file__).resolve().parents[1]
 GW_PORT, P1, P2 = 8089, 9101, 9102
 KEY = "loadtest-key"
 
-# Upstream latency for a short answer: 0.8 s +/- 0.4 s, uniform. Errors return in 20 ms.
 LATENCY = ["--latency-ms", "800", "--jitter-ms", "400"]
 
 SCENARIOS = {
@@ -180,10 +179,10 @@ def run_scenario(name: str, spec: dict, seconds: int, users: int, out_dir: Path,
     if not rows:
         raise RuntimeError(f"{name}: no requests recorded\n{locust.stdout[-2000:]}\n{locust.stderr[-2000:]}")
     first, last = min(r["t"] for r in rows), max(r["t"] for r in rows)
-    steady_from = first + 5  # skip the ramp-up
+    steady_from = first + 5
     result = {
         "scenario": name, "about": spec["about"], "seconds": seconds, "users": users,
-        "offered_req_per_s": users,  # each user sends one request per second
+        "offered_req_per_s": users,
         "steady_state": window_stats(rows, steady_from, last),
         "whole_run": window_stats(rows, first, last + 0.001),
         "gateway": {k: summary[k] for k in ("requests", "cache_hit_rate", "cost_usd", "saved_usd", "latency_ms_upstream", "by_upstream")}

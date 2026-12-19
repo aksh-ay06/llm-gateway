@@ -64,8 +64,6 @@ class BoundedTransport(httpx.AsyncBaseTransport):
             release()
             raise
         if response.is_closed:
-            # Already read in full (httpx does this for a Response built from bytes): nothing
-            # will close it again, so free the slot now.
             release()
             return response
         response.stream = _ReleasingStream(response.stream, release)
@@ -82,8 +80,6 @@ def upstream_client(limit: int, transport: httpx.AsyncBaseTransport | None = Non
         transport = httpx.AsyncHTTPTransport(limits=httpx.Limits(
             max_connections=limit + 8, max_keepalive_connections=limit + 8, keepalive_expiry=30))
     if transport is None:
-        # aiohttp's connection pool under httpx's interface: its bookkeeping is O(1) per request.
-        # The pool is slightly larger than the limit, so a request never waits inside it.
         from httpx_aiohttp import AiohttpTransport
 
         transport = AiohttpTransport(limits=httpx.Limits(

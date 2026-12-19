@@ -33,7 +33,7 @@ def main() -> int:
         t = time.perf_counter()
         try:
             detail, ok = fn()
-        except Exception as e:  # recorded, not raised: one failure shouldn't hide the rest
+        except Exception as e:
             detail, ok = {"exception": f"{type(e).__name__}: {e}"[:400]}, False
         detail["ms"] = round((time.perf_counter() - t) * 1000)
         checks.append({"check": name, "ok": ok, **detail})
@@ -91,8 +91,6 @@ def main() -> int:
         return {"input_tokens": n.input_tokens}, n.input_tokens > 0
 
     def api_error_passthrough():
-        # The gateway forwards unknown fields unchanged (it must, for new API features); the API
-        # refuses this one, unbilled, and its own message should reach the client.
         try:
             client.messages.create(model=MODEL, max_tokens=50, messages=q, extra_body={"not_a_real_field": 1})
         except anthropic.BadRequestError as e:

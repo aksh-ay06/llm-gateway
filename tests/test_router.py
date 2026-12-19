@@ -51,7 +51,6 @@ def mock(**kw):
     return create_mock_app(MockSettings(**kw))
 
 
-# --- backoff and breaker -----------------------------------------------------------------------
 
 def test_backoff_full_jitter_bounds():
     rng = random.Random(1)
@@ -71,8 +70,8 @@ def test_breaker_lifecycle():
     assert b.state == "open" and not b.allow() and b.retry_in() == 10
     t[0] = 10
     assert b.state == "half_open"
-    assert b.allow() is True   # the one probe
-    assert b.allow() is False  # no second probe while it runs
+    assert b.allow() is True
+    assert b.allow() is False
     b.record_failure()
     assert b.state == "open" and b.times_opened == 2
     t[0] = 20
@@ -97,7 +96,6 @@ def test_breaker_release_probe_allows_another():
     assert b.allow()
 
 
-# --- routing -----------------------------------------------------------------------------------
 
 async def test_happy_path_uses_first_upstream():
     r, _ = build({"primary": mock(), "secondary": mock()})
@@ -108,7 +106,6 @@ async def test_happy_path_uses_first_upstream():
 async def test_retry_same_upstream_then_succeed():
     primary = mock(p529=1.0)
     r, ft = build({"primary": primary, "secondary": mock()})
-    # Fail the first call only: switch the injection off after it.
     calls = {"n": 0}
     orig = primary.state.settings
 
@@ -128,7 +125,7 @@ async def test_failover_after_retries_exhausted():
     comp, info = await r.create(BODY, {}, APP)
     assert info.upstream == "secondary"
     assert [a.status for a in info.attempts] == [500, 500]
-    assert len(ft.sleeps) == 1 and 0 <= ft.sleeps[0] <= 0.1  # one backoff between the two tries
+    assert len(ft.sleeps) == 1 and 0 <= ft.sleeps[0] <= 0.1
     assert primary.state.stats["500"] == 2
 
 
@@ -152,7 +149,7 @@ async def test_client_errors_stop_immediately(status):
         await r.create(BODY, {}, APP)
     assert ei.value.error.status == status and len(ei.value.info.attempts) == 1
     assert secondary.state.stats["requests"] == 0 and ft.sleeps == []
-    assert r.breakers["primary"].failures == 0  # the request's fault, not the upstream's
+    assert r.breakers["primary"].failures == 0
     assert json.loads(ei.value.error.raw_body)["error"]["message"] == f"forced {status}"
 
 
@@ -171,7 +168,7 @@ async def test_breaker_opens_and_skips_upstream():
     assert r.breakers["primary"].state == "open"
     before = primary.state.stats["requests"]
     _, info = await r.create(BODY, {}, APP)
-    assert primary.state.stats["requests"] == before  # not even tried
+    assert primary.state.stats["requests"] == before
     assert "circuit open" in info.skipped["primary/claude-opus-5-5"] and not info.attempts
 
 
@@ -206,13 +203,11 @@ async def test_404_does_not_open_circuit():
 
 async def test_connect_error_fails_over():
     r, _ = build({"primary": mock(), "secondary": mock()})
-    # Point primary at a host with no route.
     r.upstreams[0].cfg = UpstreamConfig(name="primary", base_url="http://nowhere")
     _, info = await r.create(BODY, {}, APP)
     assert info.upstream == "secondary" and info.attempts[0].kind == "connect"
 
 
-# --- exhausted ---------------------------------------------------------------------------------
 
 @pytest.mark.parametrize(
     "status, expected, etype",
@@ -266,7 +261,6 @@ async def test_timeout_maps_to_504():
     assert ei.value.error.status == 504 and ei.value.error.error_type == "timeout_error"
 
 
-# --- model fallback ----------------------------------------------------------------------------
 
 def fallback_routing(**kw):
     return RoutingConfig(attempts_per_upstream=1, model_fallbacks={"claude-opus-5-5": ["claude-sonnet-5-5"]}, **kw)
@@ -295,7 +289,6 @@ async def test_model_fallback_respects_app_allowed_models():
     assert r.models_for("claude-opus-5-5", app) == ["claude-opus-5-5"]
 
 
-# --- streams -----------------------------------------------------------------------------------
 
 async def collect(handle):
     p, acc = SSEParser(), MessageAccumulator()
@@ -370,13 +363,13 @@ async def test_cancellation_releases_half_open_probe():
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task
-    assert r.breakers["p"].allow()  # probe slot was released
+    assert r.breakers["p"].allow()
 
 
 async def test_report_stream_failure_counts():
     r, _ = build({"primary": mock()}, routing=RoutingConfig(breaker={"failure_threshold": 1, "cooldown_s": 9}))
     r.report_stream_failure("primary")
-    r.report_stream_failure("unknown")  # ignored
+    r.report_stream_failure("unknown")
     assert r.breakers["primary"].state == "open"
 
 

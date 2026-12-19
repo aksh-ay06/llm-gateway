@@ -18,7 +18,6 @@ from ..errors import ERROR_TYPES
 from ..sse import SSEParser, format_event
 from .base import Completion, StreamHandle, Upstream, UpstreamError, classify, transport_error
 
-# Request fields this adapter can honour (or safely ignore). Anything else makes it ineligible.
 ALLOWED_FIELDS = {
     "model", "messages", "system", "max_tokens", "temperature", "top_p", "top_k",
     "stop_sequences", "stream", "metadata", "thinking", "output_config", "cache_control",
@@ -187,7 +186,6 @@ async def _translate_stream(name: str, resp: httpx.Response, model: str) -> Asyn
 
 def _translate_error(name: str, status: int, content: bytes, headers: httpx.Headers) -> UpstreamError:
     err = classify(name, status, content, headers)
-    # OpenAI-style bodies look like {"error": {"message": ...}}; reshape to Anthropic's.
     try:
         msg = json.loads(content)["error"]["message"]
     except Exception:

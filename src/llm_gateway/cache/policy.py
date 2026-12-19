@@ -10,14 +10,10 @@ import hashlib
 import json
 from typing import Any, Mapping
 
-# Fields that don't change what the model returns. Everything else is part of the key.
 IGNORED_FIELDS = {"stream", "metadata"}
-# Fields that change the answer for the same question, and so scope the semantic cache.
-# max_tokens and sampling are left out on purpose: only complete answers are stored.
 SEMANTIC_IGNORED = IGNORED_FIELDS | {"messages", "max_tokens", "temperature", "top_p", "top_k"}
 KEY_HEADERS = ("anthropic-version", "anthropic-beta")
 CACHEABLE_STOPS = {"end_turn", "stop_sequence", "tool_use"}
-# Server tools fetch live data (web search, code execution); their answers go stale.
 LIVE_BLOCK_TYPES = {"server_tool_use", "web_search_tool_result", "web_fetch_tool_result",
                     "code_execution_tool_result", "bash_code_execution_tool_result", "mcp_tool_use",
                     "mcp_tool_result"}
@@ -30,7 +26,6 @@ def canonical(obj: Any) -> str:
 def _header_part(headers: Mapping[str, str]) -> dict[str, str]:
     h = {k.lower(): v for k, v in headers.items()}
     out = {k: h.get(k, "") for k in KEY_HEADERS}
-    # Beta lists are order-insensitive.
     out["anthropic-beta"] = ",".join(sorted(b.strip() for b in out["anthropic-beta"].split(",") if b.strip()))
     return out
 

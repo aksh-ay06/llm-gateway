@@ -43,9 +43,8 @@ class Telemetry:
             if not endpoint.endswith("/v1/traces"):
                 endpoint += "/v1/traces"
             self.provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint)))
-        if exporter is not None:  # tests
+        if exporter is not None:
             self.provider.add_span_processor(SimpleSpanProcessor(exporter))
-        # A provider of our own, not the global one: two gateways in one process (tests) don't mix.
         self.tracer = self.provider.get_tracer("llm_gateway")
 
         self.registry = r = CollectorRegistry()
@@ -67,7 +66,6 @@ class Telemetry:
         self._gateway = gw
         self.registry.register(_GatewayCollector(gw))
 
-    # --- tracing -------------------------------------------------------------------------------
 
     @contextmanager
     def span(self, name: str, ctx: Any, parent: Span | None = None) -> Iterator[Span]:
@@ -84,7 +82,6 @@ class Telemetry:
         context = trace.set_span_in_context(parent) if parent is not None else None
         return self.tracer.start_span(name, context=context)
 
-    # --- per request ---------------------------------------------------------------------------
 
     def observe(self, rec: "UsageRecord", route: "RouteInfo | None", span: Span | None) -> None:
         if span is not None and span.is_recording():

@@ -66,11 +66,9 @@ def classify(upstream: str, status: int, body: bytes, headers: Mapping[str, str]
         retryable, failover = False, True
     elif status in RETRYABLE or status >= 500:
         retryable, failover = True, True
-    else:  # other 4xx: treat as the request's fault
+    else:
         retryable, failover = False, False
     if _error_code(body).startswith("thread_"):
-        # thread_not_found, thread_already_continued, ...: the SDK recovers from these itself (it
-        # replays the conversation), but only if it sees the API's own error, details and all.
         retryable, failover = False, False
     if h.get("x-should-retry") == "false":
         retryable = False

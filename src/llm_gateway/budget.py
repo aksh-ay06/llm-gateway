@@ -76,7 +76,7 @@ class BudgetManager:
     def _current(self, app: str) -> _AppState:
         st = self._state[app]
         today = utc_day(self.clock())
-        if st.day != today:  # new UTC day: usage resets; in-flight reservations belong to yesterday
+        if st.day != today:
             self._state[app] = st = _AppState(today)
         return st
 

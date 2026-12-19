@@ -83,7 +83,6 @@ class SemanticCache:
         q = self.embedder.embed(text) if vec is None else vec
         sims = s.vecs[: len(s.items)] @ q
         hard, neg = hard_tokens(text), negations(text)
-        # Best similarity first; the first candidate that passes the guards wins.
         for idx in np.argsort(-sims):
             sim = float(sims[idx])
             if sim < threshold:
@@ -105,7 +104,6 @@ class SemanticCache:
         self._expire(s, now)
         item = _Item(text, hard_tokens(text), negations(text), copy.deepcopy(message), cost_usd, now + self.ttl_s)
         if len(s.items) >= self.max_entries:
-            # Evict the oldest tenth in one go: shifting the matrix on every insert is O(n) each time.
             drop = max(1, self.max_entries // 10)
             del s.items[:drop]
             s.vecs[: len(s.items)] = s.vecs[drop : drop + len(s.items)]
@@ -117,7 +115,6 @@ class SemanticCache:
         s.items.append(item)
 
     def _expire(self, s: _Scope, now: float) -> None:
-        # Items are in insertion order with equal TTLs, so expired ones are a prefix.
         k = 0
         while k < len(s.items) and s.items[k].expires_at <= now:
             k += 1

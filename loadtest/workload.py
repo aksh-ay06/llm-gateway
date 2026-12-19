@@ -34,7 +34,7 @@ INTENTS = [k.format(t=t) for t in TOPICS for k in KINDS]
 _weights = [1 / (i + 1) ** 1.1 for i in range(len(INTENTS))]
 _rng = random.Random(int(os.environ.get("LOCUST_SEED", "7")))
 _order = list(range(len(INTENTS)))
-_rng.shuffle(_order)  # popularity is not tied to topic order
+_rng.shuffle(_order)
 
 
 def wording(q: str, r: random.Random) -> str:

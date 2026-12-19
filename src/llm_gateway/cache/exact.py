@@ -37,7 +37,6 @@ class ExactCache:
             del self._data[key]
             return None
         self._data.move_to_end(key)
-        # Hand out a copy: callers rewrite ids and must not corrupt the stored answer.
         return CacheEntry(copy.deepcopy(entry.message), entry.cost_usd, entry.expires_at, entry.upstream, entry.created_at)
 
     def put(self, key: str, message: dict[str, Any], cost_usd: float | None, upstream: str | None = None) -> None:

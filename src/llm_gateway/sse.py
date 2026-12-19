@@ -24,7 +24,6 @@ class SSEParser:
 
     def __init__(self) -> None:
         self._buf = ""
-        # Decode incrementally: a chunk boundary can fall inside a multi-byte character.
         self._decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
         self._event: str | None = None
         self._data: list[str] = []
@@ -33,7 +32,6 @@ class SSEParser:
         self._buf += self._decoder.decode(chunk)
         out: list[tuple[str, str]] = []
         while True:
-            # Lines end in \n, \r\n or \r. Keep a trailing lone \r: it may be half of \r\n.
             n, r = self._buf.find("\n"), self._buf.find("\r")
             candidates = [i for i in (n, r) if i >= 0]
             if not candidates:
@@ -71,7 +69,7 @@ class SSEParser:
             self._event, self._data = None, []
             return ev
         if line.startswith(":"):
-            return None  # comment / keep-alive
+            return None
         field, _, value = line.partition(":")
         if value.startswith(" "):
             value = value[1:]
@@ -95,7 +93,7 @@ class MessageAccumulator:
         self._json_parts: dict[int, list[str]] = {}
         self.done = False
         self.error: dict[str, Any] | None = None
-        self.json_ok = True  # False if a tool input couldn't be parsed
+        self.json_ok = True
 
     def add(self, event: str, data: str) -> None:
         try:
@@ -130,7 +128,6 @@ class MessageAccumulator:
                 return
             for k, v in (d.get("delta") or {}).items():
                 self.message[k] = v
-            # Usage in message_delta is cumulative: it overwrites, never adds.
             for k, v in (d.get("usage") or {}).items():
                 if v is not None:
                     self.message["usage"][k] = v
@@ -192,7 +189,6 @@ def synthesize_stream(message: dict[str, Any], chunk_chars: int = 0) -> Iterator
             if block.get("signature"):
                 yield format_event("content_block_delta", {"type": "content_block_delta", "index": i, "delta": {"type": "signature_delta", "signature": block["signature"]}})
         else:
-            # Other block types (redacted thinking, server tool results) arrive whole in the start event.
             yield format_event("content_block_start", {"type": "content_block_start", "index": i, "content_block": block})
         yield format_event("content_block_stop", {"type": "content_block_stop", "index": i})
     delta = {"stop_reason": message.get("stop_reason"), "stop_sequence": message.get("stop_sequence")}

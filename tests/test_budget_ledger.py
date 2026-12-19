@@ -38,7 +38,6 @@ def test_seconds_until_midnight():
     assert seconds_until_utc_midnight(datetime(2026, 12, 13, 23, 59, 59, 900000, tzinfo=timezone.utc).timestamp()) == 1
 
 
-# --- token budget ------------------------------------------------------------------------------
 
 def test_token_budget_admit_settle_and_exhaust():
     b = BudgetManager([app(daily_token_budget=1000)], PriceTable(), clock=Clock(NOON))
@@ -56,10 +55,10 @@ def test_token_budget_admit_settle_and_exhaust():
 
 def test_in_flight_reservations_block_concurrent_overspend():
     b = BudgetManager([app(daily_token_budget=500)], PriceTable(), clock=Clock(NOON))
-    first = b.admit("a", BODY, "claude-opus-5-5")  # ~200 tokens
+    first = b.admit("a", BODY, "claude-opus-5-5")
     second = b.admit("a", BODY, "claude-opus-5-5")
     with pytest.raises(GatewayError):
-        b.admit("a", BODY, "claude-opus-5-5")  # would exceed with three in flight
+        b.admit("a", BODY, "claude-opus-5-5")
     b.release(first)
     b.release(second)
     b.admit("a", BODY, "claude-opus-5-5")
@@ -89,7 +88,7 @@ def test_settle_twice_is_harmless():
 def test_actual_usage_above_reservation_is_counted():
     b = BudgetManager([app(daily_token_budget=10_000)], PriceTable(), clock=Clock(NOON))
     r = b.admit("a", BODY, "claude-opus-5-5")
-    b.settle(r, 5000, None)  # far more than estimated (e.g. a big cache write)
+    b.settle(r, 5000, None)
     assert b.snapshot("a")["used_tokens"] == 5000
 
 
@@ -111,7 +110,6 @@ def test_no_budget_means_unlimited():
         b.admit("a", BODY, "gpt-unknown")
 
 
-# --- dollar budget -----------------------------------------------------------------------------
 
 def test_usd_budget_uses_price_estimate():
     b = BudgetManager([app(daily_usd_budget=0.01)], PriceTable(), clock=Clock(NOON))
@@ -129,7 +127,6 @@ def test_usd_budget_with_unpriced_model_is_refused():
     assert ei.value.status == 400 and "pricing" in ei.value.message
 
 
-# --- day rollover ------------------------------------------------------------------------------
 
 def test_budget_resets_at_utc_midnight():
     clock = Clock(NOON)
@@ -138,7 +135,7 @@ def test_budget_resets_at_utc_midnight():
     b.settle(r, 300, 0)
     with pytest.raises(GatewayError):
         b.admit("a", BODY, "claude-opus-5-5")
-    clock.t = NOON + 12 * 3600  # 00:00 UTC next day
+    clock.t = NOON + 12 * 3600
     assert b.snapshot("a")["used_tokens"] == 0
     b.admit("a", BODY, "claude-opus-5-5")
 
@@ -147,7 +144,7 @@ def test_reservation_from_yesterday_settles_into_today_without_negative_reserved
     clock = Clock(NOON + 12 * 3600 - 1)
     b = BudgetManager([app(daily_token_budget=10_000)], PriceTable(), clock=clock)
     r = b.admit("a", BODY, "claude-opus-5-5")
-    clock.t += 2  # crosses midnight while in flight
+    clock.t += 2
     today = b.admit("a", BODY, "claude-opus-5-5")
     b.settle(r, 100, 0)
     snap = b.snapshot("a")
@@ -158,15 +155,14 @@ def test_load_day_from_ledger():
     b = BudgetManager([app(daily_token_budget=1000)], PriceTable(), clock=Clock(NOON))
     b.load_day(utc_day(NOON), {"a": (999, 1.5), "unknown-app": (5, 0)})
     assert b.snapshot("a")["used_tokens"] == 999
-    b.load_day("2000-01-01", {"a": (1, 0)})  # a different day is ignored
+    b.load_day("2000-01-01", {"a": (1, 0)})
     assert b.snapshot("a")["used_tokens"] == 999
 
 
-# --- rate limiter ------------------------------------------------------------------------------
 
 def test_rate_limiter_burst_then_refill():
     clock = Clock(0.0)
-    rl = RateLimiter([app(requests_per_minute=60)], clock=clock)  # 1/s, burst 10
+    rl = RateLimiter([app(requests_per_minute=60)], clock=clock)
     for _ in range(10):
         rl.check("a")
     with pytest.raises(GatewayError) as ei:
@@ -193,7 +189,6 @@ def test_rate_limiter_unlimited_apps_and_unknown_apps():
     rl.check("not-configured")
 
 
-# --- ledger ------------------------------------------------------------------------------------
 
 def rec(i, **kw):
     base = dict(id=f"r{i}", ts=NOON + i, app="a", requested_model="claude-opus-5-5", model="claude-opus-5-5",
@@ -206,7 +201,7 @@ def test_ledger_sync_write_and_day_totals(tmp_path):
     led = Ledger(str(tmp_path / "u.sqlite"), str(tmp_path / "logs" / "r.jsonl"))
     led.record(rec(1))
     led.record(rec(2, app="b", cache_read_tokens=100, cost_usd=None))
-    led.record(rec(3, ts=NOON + 86400))  # tomorrow
+    led.record(rec(3, ts=NOON + 86400))
     totals = led.day_totals(utc_day(NOON))
     assert totals["a"] == (15, pytest.approx(0.001)) and totals["b"] == (115, 0.0)
     lines = (tmp_path / "logs" / "r.jsonl").read_text(encoding="utf-8").splitlines()
@@ -235,7 +230,6 @@ def test_ledger_summary(tmp_path):
     assert s["cache_hit_rate"] == pytest.approx(1 / 23, abs=1e-4)
     assert s["saved_usd"] == pytest.approx(0.002)
     assert s["by_app"][0]["errors"] == 1
-    # Latency percentiles exclude cache hits and errors.
     assert s["latency_ms_upstream"]["n"] == 21 and s["latency_ms_upstream"]["p50"] == pytest.approx(110)
     assert {u["upstream"]: u["failovers"] for u in s["by_upstream"]}["secondary"] == 1
     assert len(s["recent"]) == 23 and s["recent"][0]["id"] == "r102"
@@ -255,7 +249,7 @@ def test_ledger_duplicate_id_replaces_row():
 
 def test_ledger_unwritable_log_counts_error(tmp_path):
     led = Ledger(":memory:", str(tmp_path / "logdir"))
-    (tmp_path / "logdir").mkdir()  # a directory where the log file should be
+    (tmp_path / "logdir").mkdir()
     led.record(rec(1))
     assert led.write_errors == 1
-    assert led.conn.execute("SELECT COUNT(*) FROM requests").fetchone()[0] == 1  # SQLite still written
+    assert led.conn.execute("SELECT COUNT(*) FROM requests").fetchone()[0] == 1

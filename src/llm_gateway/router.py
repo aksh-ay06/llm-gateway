@@ -24,8 +24,6 @@ from .resilience import CircuitBreaker, backoff_delay
 from .sse import SSEParser
 from .upstreams.base import Completion, StreamHandle, Upstream, UpstreamError
 
-# Failures that say something about the upstream's health. 404 (doesn't have that model) and
-# request faults don't open the circuit.
 _HEALTH_STATUSES = {None, 401, 403, 408, 409, 429, 500, 502, 503, 504, 529}
 
 
@@ -146,11 +144,11 @@ class Router:
                             breaker.release_probe()
                         if not e.retryable or attempt + 1 >= self.routing.attempts_per_upstream:
                             break
-                        if not breaker.allow():  # this failure just opened the circuit
+                        if not breaker.allow():
                             break
                         if e.retry_after is not None:
                             if e.retry_after > self.routing.max_retry_after_s:
-                                break  # don't wait: the next upstream may answer now
+                                break
                             wait = e.retry_after
                         else:
                             wait = backoff_delay(attempt, self.routing.backoff_base_s, self.routing.backoff_max_s, self.rng)
@@ -159,8 +157,6 @@ class Router:
                             await self.sleep(wait)
                         continue
                     except BaseException:
-                        # Cancelled (client went away) or a bug: free a half-open probe slot, or
-                        # this upstream would be skipped forever.
                         breaker.release_probe()
                         raise
                     breaker.record_success()
@@ -238,7 +234,6 @@ class Router:
 
 def _client_error(e: UpstreamError) -> GatewayError:
     """Pass the upstream's own 4xx through: its message tells the client what to fix."""
-    # Keep the provider's request-id, so the app can quote it to the provider's support.
     rid = {k: v for k, v in e.headers.items() if k.lower() == "request-id"}
     err = GatewayError(e.status or 400, e.message, error_type=e.error_type(), headers=rid, retryable=False)
     err.raw_body = e.body  # type: ignore[attr-defined]

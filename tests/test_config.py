@@ -20,7 +20,7 @@ def test_minimal_config_gets_defaults():
     cfg = parse_config(base())
     assert cfg.routing.attempts_per_upstream == 2
     assert cfg.cache.exact.enabled and cfg.cache.semantic.enabled
-    assert cfg.apps[0].cache.semantic is False  # semantic cache is opt-in per app
+    assert cfg.apps[0].cache.semantic is False
     assert cfg.upstreams[0].auth.type == "none"
 
 
@@ -79,7 +79,7 @@ def test_upstream_serves_globs_and_model_map():
         base(upstreams=[{"name": "a", "base_url": "http://x", "models": ["llama*"], "model_map": {"claude-haiku-5-5": "llama3.1"}}])
     )
     up = cfg.upstreams[0]
-    assert up.serves("claude-haiku-5-5")  # via model_map
+    assert up.serves("claude-haiku-5-5")
     assert up.serves("llama3.2")
     assert not up.serves("claude-opus-5-5")
 

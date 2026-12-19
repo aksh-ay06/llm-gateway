@@ -56,7 +56,6 @@ def parse_stream(raw: bytes):
     return acc, [e for e, _ in events]
 
 
-# --- happy path --------------------------------------------------------------------------------
 
 async def test_create_returns_upstream_message_and_gateway_headers(env):
     r = await env.post(body())
@@ -84,14 +83,13 @@ async def test_bearer_auth_works(env):
     assert r.status_code == 200
 
 
-# --- auth and validation -----------------------------------------------------------------------
 
 @pytest.mark.parametrize("key, msg", [(None, "missing gateway key"), ("wrong", "invalid gateway key")])
 async def test_auth_failures(env, key, msg):
     r = await env.post(body(), key=key)
     assert r.status_code == 401 and msg in r.json()["error"]["message"]
     assert r.json()["error"]["type"] == "authentication_error" and r.headers["x-should-retry"] == "false"
-    assert env.upstream_requests("primary") == 0 and env.rows() == []  # unauthenticated: not in the ledger
+    assert env.upstream_requests("primary") == 0 and env.rows() == []
 
 
 @pytest.mark.parametrize("payload, msg", [
@@ -143,7 +141,6 @@ async def test_unknown_route_and_method(env):
     assert r.status_code == 405 and r.json()["type"] == "error"
 
 
-# --- caching -----------------------------------------------------------------------------------
 
 async def test_exact_cache_hit(env):
     first = await env.post(body())
@@ -248,7 +245,6 @@ async def test_tool_use_answer_cached(env):
     assert r.headers["x-gateway-cache"] == "exact"
 
 
-# --- routing through the app -------------------------------------------------------------------
 
 async def test_failover_headers_and_ledger(env):
     env.mocks["primary"].state.settings.force_status = 529
@@ -273,7 +269,7 @@ async def test_upstream_client_error_passed_through(env):
     env.mocks["primary"].state.settings.force_status = 400
     r = await env.post(body())
     assert r.status_code == 400 and r.json()["error"]["message"] == "forced 400"
-    assert r.headers["request-id"].startswith("req_mock_err_")  # the provider's id survives
+    assert r.headers["request-id"].startswith("req_mock_err_")
     assert r.headers["x-gateway-request-id"] and env.upstream_requests("secondary") == 0
 
 
@@ -288,19 +284,16 @@ async def test_model_fallback_header(mocks):
     assert e.rows()[0]["model_fallback"] == 1
 
 
-# --- budgets and rate limits -------------------------------------------------------------------
 
 async def test_token_budget_exhaustion(mocks):
     cfg = make_config()
-    cfg.apps[0].daily_token_budget = 250  # one request reserves ~222
+    cfg.apps[0].daily_token_budget = 250
     e = Env(mocks, cfg)
     assert (await e.post(body())).status_code == 200
     r = await e.post(body("A different question about knee braces?"))
     assert r.status_code == 429 and r.headers["x-should-retry"] == "false"
     assert int(r.headers["retry-after"]) > 0 and "daily token budget" in r.json()["error"]["message"]
-    # A cached answer costs nothing, so it is still served.
     assert (await e.post(body())).headers["x-gateway-cache"] == "exact"
-    # Other apps are unaffected.
     assert (await e.post(body("Another?"), key=APP_KEY_2)).status_code == 200
 
 
@@ -314,14 +307,13 @@ async def test_budget_settles_actual_usage(env):
 
 async def test_rate_limit(mocks):
     cfg = make_config()
-    cfg.apps[1].requests_per_minute = 6  # burst of 1
+    cfg.apps[1].requests_per_minute = 6
     e = Env(mocks, cfg)
     assert (await e.post(body(), key=APP_KEY_2)).status_code == 200
     r = await e.post(body(), key=APP_KEY_2)
     assert r.status_code == 429 and r.headers["x-should-retry"] == "true" and "retry-after-ms" in r.headers
 
 
-# --- prompts -----------------------------------------------------------------------------------
 
 @pytest.fixture
 def prompt_env(mocks, tmp_path):
@@ -358,7 +350,6 @@ async def test_own_system_prompt_is_fingerprinted(env):
     assert env.rows()[0]["prompt_version"].startswith("sha:")
 
 
-# --- streaming ---------------------------------------------------------------------------------
 
 async def test_stream_pass_through(env):
     r = await env.post(body(stream=True))
@@ -418,8 +409,7 @@ async def test_stream_cut_midway(mocks, exc):
     assert row["status"] == 502 and row["error_type"] == "upstream_broke"
     assert env.gw.budgets.snapshot("coverage")["reserved_tokens"] == 0
     assert env.gw.router.breakers["primary"].failures == 1
-    assert any(e == "content_block_delta" for e in events)  # the client did get the start
-    # A broken answer is never cached.
+    assert any(e == "content_block_delta" for e in events)
     for c in env.gw.clients.values():
         c._transport = MultiTransport(mocks)
     assert (await env.post(body())).headers["x-gateway-cache"] == "miss"
@@ -443,13 +433,12 @@ async def test_client_disconnect_settles_budget(env):
     resp = await env.gw.messages(Request(scope, receive))
     it = resp.body_iterator
     await it.__anext__()
-    await it.aclose()  # the client went away
+    await it.aclose()
     row = env.rows()[0]
     assert row["status"] == 499 and row["error_type"] == "client_disconnected"
     assert env.gw.budgets.snapshot("coverage")["reserved_tokens"] == 0
 
 
-# --- count_tokens ------------------------------------------------------------------------------
 
 async def test_count_tokens(env):
     r = await env.post({"model": "claude-opus-5-5", "messages": [{"role": "user", "content": Q}]}, path="/v1/messages/count_tokens")
@@ -460,7 +449,6 @@ async def test_count_tokens(env):
     assert r.status_code == 400
 
 
-# --- ops endpoints -----------------------------------------------------------------------------
 
 async def test_health_and_ready(env):
     assert (await env.client.get("http://gw/healthz")).json() == {"status": "ok"}
@@ -531,7 +519,6 @@ async def test_error_span_status(env):
     assert root.attributes["error.type"] == "authentication_error"
 
 
-# --- startup -----------------------------------------------------------------------------------
 
 async def test_budgets_reloaded_from_ledger_on_start(mocks, tmp_path):
     led = str(tmp_path / "usage.sqlite")

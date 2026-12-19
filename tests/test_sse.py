@@ -74,7 +74,7 @@ def test_parser_default_event_name_and_no_space_after_colon():
 def test_parser_handles_utf8_split_mid_character():
     text = "café ✓ 日本"
     raw = f"event: d\ndata: {text}\n\n".encode()
-    cut = raw.index("✓".encode()) + 1  # inside the 3-byte check mark
+    cut = raw.index("✓".encode()) + 1
     p = SSEParser()
     assert p.feed(raw[:cut]) == []
     assert p.feed(raw[cut:]) == [("d", text)]
@@ -88,7 +88,7 @@ def test_round_trip_non_ascii_byte_by_byte():
 
 
 def test_incomplete_stream_raises():
-    chunks = list(synthesize_stream(MESSAGE))[:-1]  # no message_stop
+    chunks = list(synthesize_stream(MESSAGE))[:-1]
     with pytest.raises(StreamIncomplete):
         accumulate(chunks).result()
 

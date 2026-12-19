@@ -15,9 +15,7 @@ import httpx
 from .base import Completion, StreamHandle, Upstream, UpstreamError, classify, transport_error
 
 DEFAULT_VERSION = "2023-06-01"
-# Client headers that describe the request to Anthropic and must reach it unchanged.
 FORWARDED = ("anthropic-version", "anthropic-beta")
-# Upstream response headers worth handing back to the client.
 RETURNED = ("request-id", "anthropic-organization-id")
 
 

@@ -82,7 +82,7 @@ class Ctx:
     route: RouteInfo | None = None
     reservation: Reservation | None = None
     span: Any = None
-    thread: bool = False  # the request creates or continues a server-side message thread
+    thread: bool = False
 
     def headers(self, **extra: Any) -> dict[str, str]:
         h = {"x-gateway-request-id": self.request_id, "x-gateway-cache": self.cache}
@@ -109,8 +109,6 @@ class Gateway:
         self.cfg = cfg
         self.clock = clock
         self.monotonic = monotonic
-        # One client per upstream, with its own bounded queue (see upstreams/transport.py for why
-        # the queue is ours and not httpcore's).
         self.clients = {u.name: upstream_client(cfg.server.upstream_max_connections, transport,
                                              cfg.server.upstream_http) for u in cfg.upstreams}
         self.upstreams: list[Upstream] = [
@@ -118,7 +116,6 @@ class Gateway:
             for u in cfg.upstreams
         ]
         self.router = Router(self.upstreams, cfg.routing)
-        # Message threads live on the upstream that created them: reply id -> upstream name.
         self.thread_upstreams: OrderedDict[str, str] = OrderedDict()
         self.max_threads = 100_000
         self.prices = PriceTable(cfg.pricing)
@@ -152,7 +149,6 @@ class Gateway:
             await c.aclose()
         self.telemetry.shutdown()
 
-    # --- auth ----------------------------------------------------------------------------------
 
     def authenticate(self, request: Request) -> AppConfig:
         key = request.headers.get("x-api-key")
@@ -178,7 +174,6 @@ class Gateway:
         if not expected or not given or not _consteq(given, expected):
             raise GatewayError(401, "admin key required", retryable=False)
 
-    # --- the main path -------------------------------------------------------------------------
 
     async def messages(self, request: Request) -> Response:
         ctx = Ctx(request_id=f"gw_{uuid.uuid4().hex[:24]}", t0=self.monotonic())
@@ -204,7 +199,6 @@ class Gateway:
             continue_from = thread.get("previous_message_id")
             if not isinstance(continue_from, str) or not continue_from:
                 raise GatewayError(400, "thread.previous_message_id: a message ID string is required")
-        # A thread `continue` sends only what the server lacks, which may be nothing (after pause_turn).
         if not isinstance(body.get("messages"), list) or (not body["messages"] and continue_from is None):
             raise GatewayError(400, "messages: a non-empty list is required")
         stream = body.get("stream", False)
@@ -215,9 +209,8 @@ class Gateway:
             raise GatewayError(403, f"app {app.name} may not use model {model}", retryable=False)
         self.ratelimits.check(app.name)
 
-        # Prompt registry
         prompt_header = request.headers.get("x-gateway-prompt")
-        if prompt_header and continue_from is None:  # a continue may not resend `system`: the thread holds it
+        if prompt_header and continue_from is None:
             sticky = request.headers.get("x-gateway-prompt-key") or (body.get("metadata") or {}).get("user_id")
             pv = self.prompts.resolve(prompt_header, sticky)
             body = ctx.body = apply_prompt(body, pv)
@@ -229,8 +222,6 @@ class Gateway:
         mode = request.headers.get("x-gateway-cache", "default").strip().lower()
         if mode not in CACHE_MODES:
             raise GatewayError(400, f"x-gateway-cache must be one of {sorted(CACHE_MODES)}")
-        # Threaded requests are never cached: a continue depends on state the API holds, and a reply
-        # served from the cache has an id the API has no thread for.
         live = request_uses_live_tools(body) or ctx.thread
         use_exact = self.cfg.cache.exact.enabled and app.cache.exact and not live
         use_sem = self.cfg.cache.semantic.enabled and app.cache.semantic and not live
@@ -269,8 +260,6 @@ class Gateway:
                 vec = qvec if qvec is not None else await self._embed(qtext)
                 self.semantic.add(scope, qtext, message, cost, vec=vec)
 
-        # A continue goes to the upstream holding its thread. A thread is created on one model, so
-        # threaded requests never fall back to another one.
         route_opts = {"pin": self.thread_upstreams.get(continue_from) if continue_from else None,
                       "model_fallback": not ctx.thread}
         try:
@@ -299,8 +288,6 @@ class Gateway:
             return await call(body, headers, app, **opts)
         except NoRoute as e:
             if opts["pin"] and getattr(e.error, "raw_body", None) is None:
-                # The upstream holding the thread can't answer. Say the thread is gone: the SDK then
-                # replays the whole conversation as a new thread, which any upstream can take.
                 err = GatewayError(404, f"the upstream holding this thread ({opts['pin']}) is unavailable: "
                                         f"{e.error.message}; replay the conversation as a new thread",
                                    details={"error_code": "thread_not_found"}, retryable=False)
@@ -338,7 +325,7 @@ class Gateway:
         except (asyncio.CancelledError, GeneratorExit):
             outcome = "client_disconnected"
             raise
-        except Exception as e:  # anything else from the upstream connection
+        except Exception as e:
             outcome = "upstream_broke"
             log.warning("stream relay failed: %r", e)
             if ctx.route and ctx.route.upstream:
@@ -356,11 +343,9 @@ class Gateway:
                 if acc.json_ok:
                     await _quietly(store(message, cost))
             else:
-                # Settle with whatever usage arrived; an incomplete answer is never cached.
                 partial = acc.message or {"usage": {}}
                 if outcome == "ok":
                     outcome = "incomplete"
-                # 499: the client closed the connection (nginx's convention).
                 self._finish(ctx, partial, ttft=ttft, status=499 if outcome == "client_disconnected" else 502,
                              error_type=outcome)
             ctx.span.end()
@@ -490,7 +475,7 @@ def _consteq(a: str, b: str) -> bool:
 async def _quietly(aw) -> None:
     try:
         await aw
-    except Exception:  # closing a broken connection can itself fail
+    except Exception:
         pass
 
 
@@ -586,7 +571,6 @@ def create_app(cfg: GatewayConfig, **kwargs: Any) -> FastAPI:
 
     @app.get("/dashboard")
     async def dashboard_page() -> Response:
-        # The page itself holds no data; it asks for the admin key before reading /admin/summary.
         return Response(dashboard, media_type="text/html; charset=utf-8",
                         headers={"cache-control": "no-store", "x-frame-options": "DENY",
                                  "content-security-policy": "default-src 'self'; style-src 'unsafe-inline'; "

@@ -21,12 +21,11 @@ from typing import Any, Mapping
 class Price:
     input: float
     output: float
-    cache_read: float | None = None  # None: 0.1x input
-    # Above this many prompt tokens, the long-prompt rates apply to the whole request.
+    cache_read: float | None = None
     long_threshold: int | None = None
     long_input: float | None = None
     long_output: float | None = None
-    fast_multiplier: float | None = None  # None: the model has no fast mode
+    fast_multiplier: float | None = None
 
     def cache_read_rate(self, inp: float) -> float:
         if self.cache_read is not None and inp == self.input:

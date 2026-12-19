@@ -53,8 +53,6 @@ class _Strict(BaseModel):
 
 
 class UpstreamAuth(_Strict):
-    # x_api_key: Anthropic API key in `x-api-key`. bearer: `Authorization: Bearer` (OAuth token,
-    # or an OpenAI-compatible server). none: no credential (local mock, local vLLM).
     type: Literal["x_api_key", "bearer", "none"] = "x_api_key"
     env: str | None = None
 
@@ -76,9 +74,7 @@ class UpstreamConfig(_Strict):
     kind: Literal["anthropic", "openai_compat"] = "anthropic"
     base_url: str
     auth: UpstreamAuth = Field(default_factory=lambda: UpstreamAuth(type="none"))
-    # Glob patterns for the models this upstream serves, after model_map is applied.
     models: list[str] = Field(default_factory=lambda: ["*"])
-    # Rename a requested model for this upstream (an OpenAI-compatible server names models its own way).
     model_map: dict[str, str] = Field(default_factory=dict)
     timeout_s: float = Field(600.0, gt=0)
     connect_timeout_s: float = Field(5.0, gt=0)
@@ -105,10 +101,8 @@ class RoutingConfig(_Strict):
     attempts_per_upstream: int = Field(2, ge=1, le=10)
     backoff_base_s: float = Field(0.25, ge=0)
     backoff_max_s: float = Field(4.0, ge=0)
-    # A retry-after longer than this skips straight to the next upstream instead of waiting.
     max_retry_after_s: float = Field(10.0, ge=0)
     breaker: BreakerConfig = Field(default_factory=BreakerConfig)
-    # Cheaper models to try when every upstream fails for the requested one. Apps opt in.
     model_fallbacks: dict[str, list[str]] = Field(default_factory=dict)
 
 
@@ -120,7 +114,6 @@ class ExactCacheConfig(_Strict):
 
 class SemanticCacheConfig(_Strict):
     enabled: bool = True
-    # 0.90 for the hashing embedder, 0.975 for bge-small: see evals/calibrate_semantic.py.
     threshold: float = Field(0.90, gt=0, le=1)
     ttl_s: float = Field(3600.0, gt=0)
     max_entries_per_scope: int = Field(5_000, ge=1)
@@ -136,8 +129,6 @@ class CacheConfig(_Strict):
 
 class AppCachePolicy(_Strict):
     exact: bool = True
-    # Off by default: a paraphrase match is only safe when near-identical questions really do
-    # have the same answer. Each app has to opt in.
     semantic: bool = False
     semantic_threshold: float | None = Field(None, gt=0, le=1)
 
@@ -149,8 +140,6 @@ class AppConfig(_Strict):
     daily_token_budget: int | None = Field(None, ge=0)
     daily_usd_budget: float | None = Field(None, ge=0)
     requests_per_minute: int | None = Field(None, ge=1)
-    # Output tokens reserved per in-flight request when checking the budget, capped so a large
-    # max_tokens doesn't lock out everyone else.
     reserve_output_tokens: int = Field(4096, ge=0)
     allowed_models: list[str] = Field(default_factory=lambda: ["*"])
     allow_model_fallback: bool = False
@@ -176,7 +165,6 @@ class AppConfig(_Strict):
 
 
 class PromptPolicy(_Strict):
-    # Version name -> traffic weight. One version with weight 1 pins it.
     versions: dict[str, float]
 
     @field_validator("versions")
@@ -194,15 +182,11 @@ class PromptPolicy(_Strict):
 class ServerConfig(_Strict):
     ledger_path: str = "data/usage.sqlite"
     log_path: str | None = "logs/requests.jsonl"
-    # Bodies over this size are refused with 413 before any parsing.
     max_body_bytes: int = Field(32 * 1024 * 1024, ge=1024)
-    # Concurrent connections to each upstream. A request beyond this waits for a free connection.
     upstream_max_connections: int = Field(100, ge=1, le=10_000)
-    # HTTP client for upstream calls: aiohttp's pool, or httpx's own (see upstreams/transport.py).
     upstream_http: Literal["aiohttp", "httpx"] = "aiohttp"
     otlp_endpoint: str | None = None
     service_name: str = "llm-gateway"
-    # Keys that may read /admin and /dashboard. Unset means those pages are open (local use only).
     admin_key_env: str | None = None
 
 
@@ -214,7 +198,6 @@ class GatewayConfig(_Strict):
     apps: list[AppConfig]
     prompts_dir: str = "prompts"
     prompts: dict[str, PromptPolicy] = Field(default_factory=dict)
-    # Per-model price overrides, in USD per million tokens. See pricing.py.
     pricing: dict[str, dict[str, float]] = Field(default_factory=dict)
 
     @model_validator(mode="after")
@@ -275,5 +258,5 @@ def parse_config(raw: dict[str, Any], environ: dict[str, str] | None = None) -> 
         return GatewayConfig.model_validate(expand_env(raw, environ))
     except ConfigError:
         raise
-    except Exception as e:  # pydantic.ValidationError: keep one error type for callers
+    except Exception as e:
         raise ConfigError(str(e)) from e

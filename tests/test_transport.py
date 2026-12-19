@@ -26,7 +26,7 @@ class SlowTransport(httpx.AsyncBaseTransport):
             await asyncio.sleep(0.01)
         finally:
             self.active -= 1
-        if request.url.path == "/bytes":  # httpx reads and closes these at construction
+        if request.url.path == "/bytes":
             return httpx.Response(200, content=b"done")
         return httpx.Response(200, stream=Chunks())
 
@@ -55,7 +55,7 @@ async def test_stream_holds_slot_until_closed():
     assert c._transport.in_flight == 1
     second = asyncio.create_task(c.get("http://u/x"))
     await asyncio.sleep(0.05)
-    assert not second.done()  # waiting for the slot
+    assert not second.done()
     await resp.aclose()
     assert (await second).status_code == 200 and c._transport.in_flight == 0
 

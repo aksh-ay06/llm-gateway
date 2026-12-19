@@ -30,13 +30,13 @@ from .sse import format_event
 class MockSettings:
     latency_ms: float = 0.0
     jitter_ms: float = 0.0
-    error_latency_ms: float = 20.0  # injected errors come back this fast (capped at latency_ms)
+    error_latency_ms: float = 20.0
     p429: float = 0.0
     p529: float = 0.0
     p500: float = 0.0
     retry_after_s: float | None = None
-    force_status: int | None = None   # every request fails with this status
-    cut_stream_after: int | None = None  # drop the connection after N text deltas
+    force_status: int | None = None
+    cut_stream_after: int | None = None
     stream_chunk_chars: int = 16
     require_key: str | None = None
     seed: int | None = None
@@ -109,13 +109,13 @@ def create_mock_app(settings: MockSettings | None = None) -> FastAPI:
     stats: dict[str, int] = {"requests": 0}
     app.state.settings = s
     app.state.stats = stats
-    app.state.bodies = []  # last request bodies, for assertions in tests
+    app.state.bodies = []
 
     def count(key: str) -> None:
         stats[key] = stats.get(key, 0) + 1
 
     def error(status: int, etype: str, msg: str) -> JSONResponse:
-        headers = {"request-id": f"req_mock_err_{rng.getrandbits(48):012x}"}  # the API sends one on errors too
+        headers = {"request-id": f"req_mock_err_{rng.getrandbits(48):012x}"}
         if s.retry_after_s is not None and status in (429, 529):
             headers["retry-after"] = str(s.retry_after_s)
         count(str(status))
@@ -126,8 +126,6 @@ def create_mock_app(settings: MockSettings | None = None) -> FastAPI:
         stats["requests"] += 1
         if s.require_key is not None and request.headers.get("x-api-key") != s.require_key:
             return error(401, "authentication_error", "invalid x-api-key")
-        # A real API rejects fast (429, 529) and answers slowly, so errors wait error_latency_ms
-        # and successes wait the full latency.
         delay = max(0.0, s.latency_ms + rng.uniform(-s.jitter_ms, s.jitter_ms)) if (s.latency_ms or s.jitter_ms) else 0.0
         err_delay = min(delay, s.error_latency_ms)
         if s.force_status:
@@ -174,8 +172,6 @@ def create_mock_app(settings: MockSettings | None = None) -> FastAPI:
         if not isinstance(body.get("messages"), list) or (not body["messages"] and not is_continue):
             return error(400, "invalid_request_error", "messages: field required")
         if thread is not None:
-            # Message threads, as the API holds them: a continue names the reply it follows, and
-            # only this upstream knows that reply. Thread state isn't shared between upstreams.
             history = list(body["messages"])
             if is_continue:
                 prev = thread.get("previous_message_id")

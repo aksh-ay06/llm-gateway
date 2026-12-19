@@ -32,7 +32,7 @@ class UsageRecord:
     status: int = 200
     error_type: str | None = None
     stream: bool = False
-    cache: str = "miss"  # miss | exact | semantic | bypass | off
+    cache: str = "miss"
     prompt: str | None = None
     prompt_version: str | None = None
     input_tokens: int = 0
@@ -97,7 +97,6 @@ class Ledger:
         self._lock = asyncio.Lock()
         self.write_errors = 0
 
-    # --- writing -------------------------------------------------------------------------------
 
     def start(self) -> None:
         if self._task is None:
@@ -105,7 +104,7 @@ class Ledger:
             self._task = asyncio.create_task(self._run())
 
     def record(self, rec: UsageRecord) -> None:
-        if self._queue is None:  # not started (sync tests): write straight away
+        if self._queue is None:
             self._write([rec])
         else:
             self._queue.put_nowait(rec)
@@ -166,7 +165,6 @@ class Ledger:
             except OSError:
                 self.write_errors += 1
 
-    # --- reading -------------------------------------------------------------------------------
 
     def day_totals(self, day: str) -> dict[str, tuple[int, float]]:
         """Tokens and dollars per app for one UTC day, for budgets after a restart."""

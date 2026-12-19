@@ -27,7 +27,7 @@ def free_port():
 def server():
     mocks = {"primary": create_mock_app(MockSettings(seed=1)), "secondary": create_mock_app(MockSettings(seed=2))}
     cfg = make_config()
-    cfg.apps[1].daily_token_budget = 0  # 'triage' is out of budget
+    cfg.apps[1].daily_token_budget = 0
     app = create_app(cfg, transport=MultiTransport(mocks))
     port = free_port()
     srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", lifespan="on"))
@@ -93,7 +93,7 @@ def test_count_tokens(server):
 
 def counting_client(server, key):
     """An SDK client that records every HTTP request it sends, retries included."""
-    import httpx2  # the SDK's own HTTP library
+    import httpx2
 
     calls = []
     http = httpx2.Client(event_hooks={"request": [lambda req: calls.append(req.url.path)]})
@@ -114,7 +114,7 @@ def test_budget_exhausted_is_rate_limit_error_without_retries(server):
     with pytest.raises(anthropic.RateLimitError) as ei:
         c.messages.create(model="claude-opus-5-5", max_tokens=10, messages=[{"role": "user", "content": "budget?"}])
     assert "daily token budget" in str(ei.value)
-    assert len(calls) == 1  # x-should-retry: false stopped the SDK's own retries
+    assert len(calls) == 1
 
 
 def test_overloaded_everywhere_is_raised_as_529(server):

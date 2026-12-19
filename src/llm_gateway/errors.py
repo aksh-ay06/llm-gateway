@@ -46,14 +46,13 @@ class GatewayError(Exception):
         self.message = message
         self.error_type = error_type or ERROR_TYPES.get(status, "api_error")
         self.headers = dict(headers or {})
-        # Tell the SDK not to retry errors that retrying cannot fix (budget exhausted, bad key).
         if retryable is not None:
             self.headers["x-should-retry"] = "true" if retryable else "false"
 
     def body(self, request_id: str | None = None) -> dict:
         body = error_body(self.error_type, self.message, request_id)
         if self.details:
-            body["error"]["details"] = self.details  # e.g. {"error_code": "thread_not_found"}: the SDK acts on it
+            body["error"]["details"] = self.details
         return body
 
 

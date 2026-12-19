@@ -30,7 +30,6 @@ async def test_threaded_requests_are_never_cached(env):
     assert a.headers["x-gateway-cache"] == b.headers["x-gateway-cache"] == "off"
     assert a.json()["id"] != b.json()["id"] and env.upstream_requests("primary") == 2
     assert len(env.gw.exact) == 0
-    # and a plain request with the same content isn't answered from a thread reply either
     c = await env.post(body("Turn one"))
     assert c.headers["x-gateway-cache"] == "miss"
 
@@ -47,11 +46,11 @@ async def test_continue_goes_to_the_upstream_that_holds_the_thread(env):
     first = await env.post(create(), headers=BETA)
     assert first.headers["x-gateway-upstream"] == "secondary"
     env.mocks["primary"].state.settings.force_status = None
-    env.gw.router.breakers["primary"].record_success()  # primary is healthy again
+    env.gw.router.breakers["primary"].record_success()
     before = env.upstream_requests("primary")
     r = await env.post(cont(first.json()["id"]), headers=BETA)
     assert r.status_code == 200 and r.headers["x-gateway-upstream"] == "secondary"
-    assert env.upstream_requests("primary") == before  # never sent to the upstream without the thread
+    assert env.upstream_requests("primary") == before
 
 
 async def test_pinned_upstream_down_answers_thread_not_found_without_failing_over(env):
@@ -68,8 +67,6 @@ async def test_pinned_upstream_down_answers_thread_not_found_without_failing_ove
 
 
 async def test_api_thread_error_is_passed_through_with_its_details(env):
-    # An id the gateway never saw (say, it restarted): routed normally, and the API's own answer,
-    # details included, reaches the SDK so it can replay. No failover, no retry.
     r = await env.post(cont("msg_unknown"), headers=BETA)
     assert r.status_code == 404
     assert r.json()["error"]["details"] == {"error_code": "thread_not_found"}
@@ -81,17 +78,16 @@ async def test_thread_conflict_is_not_retried(env):
     first = (await env.post(create(), headers=BETA)).json()
     assert (await env.post(cont(first["id"]), headers=BETA)).status_code == 200
     before = env.upstream_requests("primary")
-    r = await env.post(cont(first["id"], "Again"), headers=BETA)  # 409 is normally retryable
+    r = await env.post(cont(first["id"], "Again"), headers=BETA)
     assert r.status_code == 409 and r.json()["error"]["details"]["error_code"] == "thread_already_continued"
     assert env.upstream_requests("primary") == before + 1 and env.upstream_requests("secondary") == 0
-    assert env.gw.router.breakers["primary"].failures == 0  # not the upstream's fault
+    assert env.gw.router.breakers["primary"].failures == 0
 
 
 async def test_continue_may_send_no_messages(env):
     first = (await env.post(create(), headers=BETA)).json()
     r = await env.post({**cont(first["id"]), "messages": []}, headers=BETA)
     assert r.status_code == 200
-    # outside a continue, empty messages are still refused
     assert (await env.post({**create(), "messages": []}, headers=BETA)).status_code == 400
 
 
@@ -107,7 +103,7 @@ async def test_threaded_requests_never_fall_back_to_another_model(mocks):
     for u in cfg.upstreams:
         u.models = ["claude-sonnet-*"]
     e = Env(mocks, cfg)
-    assert (await e.post(body())).headers["x-gateway-model-fallback"] == "true"  # plain request: falls back
+    assert (await e.post(body())).headers["x-gateway-model-fallback"] == "true"
     r = await e.post(create(), headers=BETA)
     assert r.status_code == 404 and "no configured upstream" in r.json()["error"]["message"]
 
@@ -155,7 +151,7 @@ def test_sdk_thread_survives_the_upstream_outage(server):  # noqa: F811
         server["gw"].router.breakers["primary"].record_success()
     assert server["gw"].thread_upstreams[two.id] == "secondary"
     sent = server["mocks"]["secondary"].state.bodies[-1]["body"]
-    assert sent["thread"] == {"type": "create"} and len(sent["messages"]) == 3  # the whole conversation, replayed
+    assert sent["thread"] == {"type": "create"} and len(sent["messages"]) == 3
     assert t.previous_message_id == two.id
 
 
